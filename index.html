@@ -4,578 +4,179 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Mini CS2 3D</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>CS2 3D PRO — Modular Edition</title>
   <link rel="apple-touch-icon" href="icon.png" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #111; font-family: Arial, sans-serif; color: #fff; }
-    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-    .top-bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; background: rgba(0,0,0,0.65); padding: 6px 16px; border-radius: 8px; font-size: 16px; font-weight: bold; }
-    .ct { color: #4da6ff; }
-    .t { color: #ff5c33; }
-    .stats-left { position: absolute; top: 10px; left: 12px; background: rgba(0,0,0,0.65); padding: 6px 12px; border-radius: 8px; font-size: 13px; line-height: 1.4; }
-    .stats-right { position: absolute; top: 10px; right: 12px; background: rgba(0,0,0,0.65); padding: 6px 12px; border-radius: 8px; font-size: 13px; line-height: 1.4; text-align: right; }
-    #crosshair { position: fixed; top: 50%; left: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
-    #crosshair::before, #crosshair::after { content: ""; position: absolute; background: #00ff66; }
-    #crosshair::before { left: 7px; top: 0; width: 2px; height: 16px; }
-    #crosshair::after { top: 7px; left: 0; width: 16px; height: 2px; }
-    #center-msg { position: fixed; top: 24%; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: bold; text-shadow: 0 2px 6px #000; text-align: center; width: 85%; }
-    #progress-wrap { position: fixed; top: 36%; left: 50%; transform: translateX(-50%); width: 220px; height: 16px; background: rgba(0,0,0,0.75); border: 1px solid #fff; border-radius: 4px; display: none; }
-    #progress-bar { height: 100%; width: 0%; background: #ffaa00; }
-    #touch-left { position: fixed; left: 0; top: 0; width: 45%; height: 100%; z-index: 4; }
-    #touch-right { position: fixed; right: 0; top: 0; width: 55%; height: 100%; z-index: 4; }
-    #joy-base { position: fixed; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.4); display: none; pointer-events: none; transform: translate(-50%, -50%); z-index: 7; }
-    #joy-stick { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,0.75); transform: translate(-50%, -50%); }
-    .btn-touch { position: fixed; z-index: 8; pointer-events: auto; border-radius: 50%; border: 2px solid rgba(255,255,255,0.65); background: rgba(0,0,0,0.55); color: #fff; font-weight: bold; display: flex; justify-content: center; align-items: center; text-align: center; }
-    #btn-fire { right: 26px; bottom: 28px; width: 84px; height: 84px; background: rgba(255,60,0,0.65); font-size: 16px; }
-    #btn-jump { right: 124px; bottom: 24px; width: 58px; height: 58px; font-size: 13px; }
-    #btn-reload { right: 120px; bottom: 94px; width: 54px; height: 54px; font-size: 12px; }
-    #btn-switch { right: 32px; bottom: 126px; width: 56px; height: 56px; font-size: 12px; }
-    #btn-shop { left: 16px; top: 68px; width: 76px; height: 36px; border-radius: 8px; font-size: 13px; background: rgba(30,90,160,0.75); }
-    #btn-plant { left: 50%; bottom: 26px; transform: translateX(-50%); width: 150px; height: 46px; border-radius: 10px; background: rgba(220,40,0,0.85); font-size: 14px; display: none; }
-    #shop { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15,20,28,0.96); border: 2px solid #4da6ff; padding: 16px; border-radius: 12px; width: 310px; max-width: 92vw; display: none; pointer-events: auto; z-index: 20; }
-    #shop h2 { margin-bottom: 10px; text-align: center; font-size: 17px; }
-    .shop-btn { width: 100%; padding: 10px; margin-bottom: 6px; background: #1f2a38; color: #fff; border: 1px solid #3c5068; border-radius: 6px; font-size: 14px; text-align: left; }
-    .shop-close { width: 100%; padding: 9px; margin-top: 4px; background: #c0392b; color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; }
-    #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; z-index: 30; text-align: center; padding: 20px; pointer-events: auto; }
-    #overlay h1 { font-size: 26px; color: #ff6600; }
-    #overlay p { font-size: 14px; color: #ddd; max-width: 420px; }
-    #start-btn { padding: 16px 36px; font-size: 20px; background: #ff6600; color: #fff; border: none; border-radius: 10px; font-weight: bold; pointer-events: auto; }
-  </style>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com"></script>
 </head>
 <body>
 
-<div id="overlay">
-  <h1>MINI CS2 3D</h1>
-  <p id="load-status">Подключение 3D-движка...</p>
-  <button id="start-btn" style="display:none;">ИГРАТЬ</button>
+<canvas id="gl"></canvas>
+<div id="damage-flash"></div>
+<div id="scope-overlay"></div>
+
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div id="menu">
+  <div class="menu-header">
+    <div class="logo">CS2 3D PRO <span>MODULAR</span></div>
+    <div class="header-right">
+      <div class="coin-pill">🪙 <b id="menu-coins">0</b></div>
+      <div class="profile-box">BP Ур. <b id="menu-bp-lvl">1</b> • Побед: <b id="stat-wins">0</b> • Фрагов: <b id="stat-kills">0</b></div>
+    </div>
+  </div>
+
+  <!-- Вкладки меню -->
+  <div class="menu-tabs">
+    <button class="tab-btn active" id="tab-play" onclick="switchMenuTab('play')">🎮 ИГРАТЬ</button>
+    <button class="tab-btn" id="tab-cases" onclick="switchMenuTab('cases')">📦 КЕЙСЫ И СКИНЫ</button>
+    <button class="tab-btn" id="tab-bp" onclick="switchMenuTab('bp')">🎖️ БОЕВОЙ ПРОПУСК</button>
+  </div>
+
+  <!-- ВКЛАДКА: ИГРАТЬ -->
+  <div class="menu-body" id="view-play">
+    <div class="card">
+      <h3>1. Карта</h3>
+      <div class="maps-grid">
+        <button class="map-btn active" id="map-dust" onclick="selectMap('dust')">DUST II<small>Пустыня</small></button>
+        <button class="map-btn" id="map-mirage" onclick="selectMap('mirage')">MIRAGE<small>Дворец</small></button>
+        <button class="map-btn" id="map-nuke" onclick="selectMap('nuke')">NUKE<small>Бункер</small></button>
+        <button class="map-btn" id="map-inferno" onclick="selectMap('inferno')">INFERNO<small>Улицы</small></button>
+      </div>
+      <h3>Экипированный скин</h3>
+      <div id="equipped-skin-label" class="equipped-box">Стандарт</div>
+    </div>
+
+    <div class="card">
+      <h3>2. Команда и настройки</h3>
+      <div class="row-btns">
+        <button class="side-btn t active" id="side-t" onclick="selectSide('T')">ТЕРРОРИСТЫ (T)</button>
+        <button class="side-btn ct" id="side-ct" onclick="selectSide('CT')">СПЕЦНАЗ (CT)</button>
+      </div>
+
+      <div class="slider-wrap">
+        Чувствительность обзора: <b id="sens-val">5</b>
+        <input type="range" min="1" max="10" value="5" oninput="updateSens(this.value)" />
+      </div>
+
+      <h3>3. Мультиплеер с другом</h3>
+      <div class="mp-row">
+        <button class="mp-btn host" onclick="hostRoom()">Создать комнату</button>
+      </div>
+      <div class="mp-row">
+        <input type="text" id="room-code-input" class="mp-input" maxlength="4" placeholder="КОД" />
+        <button class="mp-btn" onclick="joinRoom()">Войти по коду</button>
+      </div>
+      <div id="mp-status">Одиночный режим (с ботами)</div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА: КЕЙСЫ И ИНВЕНТАРЬ -->
+  <div class="menu-body" id="view-cases" style="display:none;">
+    <div class="card">
+      <h3>Открыть кейсы (За победу 10% шанс +10 🪙)</h3>
+      <div class="cases-list">
+        <div class="case-item">
+          <div><b>Кейс «Операция Браво»</b><small>Шанс на Asiimov и HyperBeast</small></div>
+          <button class="open-case-btn" onclick="openCase('bravo', 10)">Открыть 10 🪙</button>
+        </div>
+        <div class="case-item">
+          <div><b>Кейс «Золотая коллекция»</b><small>Повышенный шанс на Золото и Дракона</small></div>
+          <button class="open-case-btn gold" onclick="openCase('gold', 25)">Открыть 25 🪙</button>
+        </div>
+      </div>
+      <div id="case-roulette" class="roulette-box">Нажми «Открыть», чтобы испытать удачу!</div>
+    </div>
+
+    <div class="card">
+      <h3>Мои скины (нажми чтобы надеть)</h3>
+      <div class="skins-grid" id="inventory-grid"></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА: БОЕВОЙ ПРОПУСК -->
+  <div class="menu-body" id="view-bp" style="display:none;">
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="bp-header">
+        <div>
+          <h3>Сезон 1: TactiCore Pass</h3>
+          <small style="color:#9ab;">Зарабатывай опыт за фраги (+25 XP) и победы (+100 XP)</small>
+        </div>
+        <div class="bp-xp-info">Уровень <b id="bp-level-big">1</b> (<span id="bp-xp-text">0 / 200 XP</span>)</div>
+      </div>
+      <div class="bp-progress-bg"><div id="bp-progress-fill" class="bp-progress-fill"></div></div>
+      <div class="bp-track" id="bp-track"></div>
+    </div>
+  </div>
+
+  <button class="play-main" onclick="launchGame()">НАЧАТЬ МАТЧ</button>
 </div>
 
+<!-- ИГРОВОЙ HUD -->
 <div id="hud">
-  <div class="stats-left">
-    <div>HP: <b id="hp">100</b> | $<b id="money">800</b></div>
-    <div>Раунд: <b id="round">1</b></div>
-  </div>
+  <canvas id="radar" width="106" height="106"></canvas>
+  <button class="btn" id="btn-shop">МАГАЗИН</button>
+  <button class="btn" id="btn-menu-exit">МЕНЮ</button>
+
   <div class="top-bar">
     <span class="t">T: <span id="score-t">0</span></span>
     <span id="timer">01:30</span>
     <span class="ct">CT: <span id="score-ct">0</span></span>
   </div>
-  <div class="stats-right">
-    <div id="weapon-name">Glock-18</div>
-    <div><span id="ammo">20</span> / <span id="max-ammo">20</span></div>
-    <div id="bomb-status" style="color:#ffaa00;">Бомба у вас</div>
+
+  <div class="stats-top-right">
+    <div id="weapon-name" style="font-weight:bold;color:#ffaa00;">Glock-18</div>
+    <div>Патроны: <b id="ammo">20</b> / <span id="max-ammo">20</span></div>
+    <div id="bomb-status" style="font-size:11px;color:#ccc;">Раунд 1</div>
   </div>
+
+  <div class="stats-bottom-left">
+    <span style="color:#4eff7a;">HP <span id="hp">100</span></span> &nbsp;|&nbsp;
+    <span style="color:#ffd24d;">$<span id="money">800</span></span> &nbsp;|&nbsp;
+    <span style="color:#ff9944;">HE: <span id="nades">1</span></span>
+  </div>
+
+  <div id="killfeed"></div>
   <div id="center-msg"></div>
   <div id="progress-wrap"><div id="progress-bar"></div></div>
 </div>
 
 <div id="crosshair"></div>
+<div id="hitmarker"></div>
 <div id="touch-left"></div>
 <div id="touch-right"></div>
 <div id="joy-base"><div id="joy-stick"></div></div>
 
-<button class="btn-touch" id="btn-shop">МАГАЗИН</button>
-<button class="btn-touch" id="btn-fire">ОГОНЬ</button>
-<button class="btn-touch" id="btn-jump">ПРЫЖОК</button>
-<button class="btn-touch" id="btn-reload">ПЕРЕЗ.</button>
-<button class="btn-touch" id="btn-switch">ОРУЖИЕ</button>
-<button class="btn-touch" id="btn-plant">ЗАЛОЖИТЬ (3с)</button>
+<button class="btn" id="btn-fire">ОГОНЬ</button>
+<button class="btn" id="btn-jump">ПРЫЖОК</button>
+<button class="btn" id="btn-reload">ПЕРЕЗ.</button>
+<button class="btn" id="btn-switch">СМЕНА</button>
+<button class="btn" id="btn-scope">ЗУМ</button>
+<button class="btn" id="btn-nade">ГРАНАТА</button>
+<button class="btn" id="btn-plant">ЗАЛОЖИТЬ</button>
 
+<!-- МАГАЗИН В МАТЧЕ -->
 <div id="shop">
-  <h2>Магазин оружия</h2>
-  <button class="shop-btn" ontouchstart="buyWeapon('pistol')" onclick="buyWeapon('pistol')">Desert Eagle — $700</button>
-  <button class="shop-btn" ontouchstart="buyWeapon('smg')" onclick="buyWeapon('smg')">MP9 — $1250</button>
-  <button class="shop-btn" ontouchstart="buyWeapon('rifle')" onclick="buyWeapon('rifle')">AK-47 — $2700</button>
-  <button class="shop-btn" ontouchstart="buyWeapon('awp')" onclick="buyWeapon('awp')">AWP — $4750</button>
+  <h2>Магазин снаряжения</h2>
+  <div class="shop-grid">
+    <button class="shop-btn" ontouchstart="buyItem('deagle')" onclick="buyItem('deagle')"><b>Desert Eagle</b><br>$700 • Урон 58</button>
+    <button class="shop-btn" ontouchstart="buyItem('mp9')" onclick="buyItem('mp9')"><b>MP9</b><br>$1250 • Скоростр.</button>
+    <button class="shop-btn" ontouchstart="buyItem('ak47')" onclick="buyItem('ak47')"><b>AK-47</b><br>$2700 • Штурм.</button>
+    <button class="shop-btn" ontouchstart="buyItem('m4a1')" onclick="buyItem('m4a1')"><b>M4A1-S</b><br>$2900 • Точная</button>
+    <button class="shop-btn" ontouchstart="buyItem('awp')" onclick="buyItem('awp')"><b>AWP</b><br>$4750 • Ваншот</button>
+    <button class="shop-btn" ontouchstart="buyItem('he')" onclick="buyItem('he')"><b>Граната + Броня</b><br>$600 • Взрыв</button>
+  </div>
   <button class="shop-close" ontouchstart="toggleShop(false)" onclick="toggleShop(false)">ЗАКРЫТЬ</button>
 </div>
 
-<script src="https://jsdelivr.net"></script>
-<script>
-window.addEventListener('load', function() {
-  const statusEl = document.getElementById('load-status');
-  const startBtn = document.getElementById('start-btn');
+<!-- ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script src="engine3d.js"></script>
+<script src="network.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
 
-  if (typeof THREE === 'undefined') {
-    statusEl.textContent = 'Не удалось загрузить 3D (проверь интернет или VPN).';
-    return;
-  }
-
-  statusEl.textContent = 'Поверни телефон горизонтально. Слева — ходьба, справа — обзор.';
-  startBtn.style.display = 'block';
-
-  function startGame(e) {
-    if (e) e.preventDefault();
-    document.getElementById('overlay').style.display = 'none';
-  }
-  startBtn.addEventListener('touchstart', startGame, { passive: false });
-  startBtn.addEventListener('click', startGame);
-
-  initGame();
-});
-
-function initGame() {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x87ceeb);
-  scene.fog = new THREE.Fog(0x87ceeb, 40, 180);
-
-  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  document.body.appendChild(renderer.domElement);
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.85));
-  const dir = new THREE.DirectionalLight(0xffffff, 0.8);
-  dir.position.set(50, 80, 50);
-  scene.add(dir);
-
-  const gunGroup = new THREE.Group();
-  const gunBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.14, 0.55),
-    new THREE.MeshStandardMaterial({ color: 0x222222 })
-  );
-  gunBody.position.set(0.25, -0.22, -0.45);
-  gunGroup.add(gunBody);
-  camera.add(gunGroup);
-  scene.add(camera);
-
-  const walls = [];
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(160, 160),
-    new THREE.MeshStandardMaterial({ color: 0xc2b280 })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  scene.add(floor);
-
-  function addWall(x, y, z, w, h, d, c) {
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color: c || 0x8b7d6b })
-    );
-    m.position.set(x, y + h / 2, z);
-    scene.add(m);
-    walls.push({ mesh: m, box: new THREE.Box3().setFromObject(m) });
-  }
-
-  addWall(0, 0, -75, 150, 8, 2);
-  addWall(0, 0, 75, 150, 8, 2);
-  addWall(-75, 0, 0, 2, 8, 150);
-  addWall(75, 0, 0, 2, 8, 150);
-  addWall(0, 0, 0, 18, 6, 18, 0x7a6a58);
-  addWall(-28, 0, -15, 14, 5, 4);
-  addWall(28, 0, -15, 14, 5, 4);
-  addWall(-28, 0, 20, 12, 5, 12);
-  addWall(28, 0, 20, 12, 5, 12);
-  addWall(0, 0, -38, 24, 5, 4);
-  addWall(0, 0, 38, 24, 5, 4);
-  addWall(-45, 0, -45, 4, 3, 4, 0x6b4423);
-  addWall(45, 0, -45, 4, 3, 4, 0x6b4423);
-  addWall(-15, 0, -52, 4, 3, 4, 0x6b4423);
-  addWall(15, 0, -52, 4, 3, 4, 0x6b4423);
-
-  const siteA = new THREE.Vector3(-48, 0, -48);
-  const siteB = new THREE.Vector3(48, 0, -48);
-
-  function mkSite(p, c) {
-    const r = new THREE.Mesh(
-      new THREE.RingGeometry(4.8, 5.6, 32),
-      new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })
-    );
-    r.rotation.x = -Math.PI / 2;
-
-  r.position.set(p.x, 0.05, p.z);
-scene.add(r);
-}
-mkSite(siteA, 0xff3300);
-mkSite(siteB, 0xffaa00);
-const bombMesh = new THREE.Mesh(
-new THREE.BoxGeometry(0.7, 0.3, 0.5),
-new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0x660000 })
-);
-bombMesh.visible = false;
-scene.add(bombMesh);
-const WEAPONS = {
-glock: { name: 'Glock-18', damage: 26, rate: 240, mag: 20, color: 0x333333, slot: 2 },
-pistol: { name: 'Desert Eagle', damage: 55, rate: 420, mag: 7, color: 0xcccccc, slot: 2 },
-smg: { name: 'MP9', damage: 22, rate: 100, mag: 30, color: 0x2f4f4f, slot: 1 },
-rifle: { name: 'AK-47', damage: 38, rate: 125, mag: 30, color: 0x8b4513, slot: 1 },
-awp: { name: 'AWP', damage: 115, rate: 1100, mag: 5, color: 0x2e5a27, slot: 1 }
-};
-let player = {
-hp: 100, money: 800, alive: true, velY: 0, onGround: true,
-inventory: { 1: null, 2: { name: 'Glock-18', damage: 26, rate: 240, mag: 20, color: 0x333333, slot: 2, ammo: 20 } },
-activeSlot: 2, lastShot: 0, reloading: false
-};
-let match = {
-round: 1, scoreT: 0, scoreCT: 0, roundTime: 90,
-bombPlanted: false, bombTimer: 25, plantProgress: 0, roundEnding: false
-};
-let bots = [];
-function createBot(team, x, z) {
-const g = new THREE.Group();
-const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.8), new THREE.MeshStandardMaterial({ color: team === 'T' ? 0xd9534f : 0x337ab7 }));
-b.position.y = 0.9;
-const h = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshStandardMaterial({ color: 0xffdbac }));
-h.position.y = 2.1;
-g.add(b, h);
-g.position.set(x, 0, z);
-scene.add(g);
-return { team: team, mesh: g, body: b, head: h, hp: 100, alive: true, lastShot: 0, targetPoint: new THREE.Vector3(x, 0, z) };
-}
-let yaw = 0, pitch = 0, shopOpen = false, isFiring = false, isPlanting = false;
-function spawnTeams() {
-bots.forEach(function(b) { scene.remove(b.mesh); });
-bots = [];
-camera.position.set(0, 1.8, 62);
-yaw = 0; pitch = 0;
-camera.rotation.order = 'YXZ';
-camera.rotation.y = 0;
-camera.rotation.x = 0;
-player.hp = 100; player.alive = true; player.velY = 0;
-if (player.inventory[1]) player.inventory[1].ammo = player.inventory[1].mag;
-player.inventory[2].ammo = player.inventory[2].mag;
-bots.push(
-createBot('T', -10, 60), createBot('T', 10, 60), createBot('T', 0, 56),
-createBot('CT', -45, -55), createBot('CT', -35, -50), createBot('CT', 45, -55), createBot('CT', 35, -50)
-);
-}
-let joyId = null, joyStart = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 };
-const joyBase = document.getElementById('joy-base');
-const joyStick = document.getElementById('joy-stick');
-const tLeft = document.getElementById('touch-left');
-tLeft.addEventListener('touchstart', function(e) {
-e.preventDefault();
-if (joyId !== null) return;
-const t = e.changedTouches[0];
-joyId = t.identifier;
-joyStart = { x: t.clientX, y: t.clientY };
-joyBase.style.left = t.clientX + 'px';
-joyBase.style.top = t.clientY + 'px';
-joyBase.style.display = 'block';
-joyStick.style.transform = 'translate(-50%, -50%)';
-joyVec = { x: 0, y: 0 };
-}, { passive: false });
-tLeft.addEventListener('touchmove', function(e) {
-e.preventDefault();
-for (let i = 0; i < e.changedTouches.length; i++) {
-const t = e.changedTouches[i];
-if (t.identifier === joyId) {
-const dx = t.clientX - joyStart.x;
-const dy = t.clientY - joyStart.y;
-const d = Math.min(42, Math.hypot(dx, dy));
-const a = Math.atan2(dy, dx);
-const sx = Math.cos(a) * d;
-const sy = Math.sin(a) * d;
-joyStick.style.transform = 'translate(calc(-50% + ' + sx + 'px), calc(-50% + ' + sy + 'px))';
-joyVec = { x: sx / 42, y: sy / 42 };
-}
-}
-}, { passive: false });
-function endJoy(e) {
-for (let i = 0; i < e.changedTouches.length; i++) {
-if (e.changedTouches[i].identifier === joyId) {
-joyId = null;
-joyBase.style.display = 'none';
-joyVec = { x: 0, y: 0 };
-}
-}
-}
-tLeft.addEventListener('touchend', endJoy);
-tLeft.addEventListener('touchcancel', endJoy);
-let lookId = null, lastLook = { x: 0, y: 0 };
-const tRight = document.getElementById('touch-right');
-tRight.addEventListener('touchstart', function(e) {
-e.preventDefault();
-if (lookId !== null) return;
-const t = e.changedTouches[0];
-lookId = t.identifier;
-lastLook = { x: t.clientX, y: t.clientY };
-}, { passive: false });
-tRight.addEventListener('touchmove', function(e) {
-e.preventDefault();
-if (shopOpen) return;
-for (let i = 0; i < e.changedTouches.length; i++) {
-const t = e.changedTouches[i];
-if (t.identifier === lookId) {
-const dx = t.clientX - lastLook.x;
-const dy = t.clientY - lastLook.y;
-lastLook = { x: t.clientX, y: t.clientY };
-yaw -= dx * 0.0055;
-pitch = Math.max(-1.4, Math.min(1.4, pitch - dy * 0.0055));
-camera.rotation.order = 'YXZ';
-camera.rotation.y = yaw;
-camera.rotation.x = pitch;
-}
-}
-}, { passive: false });
-function endLook(e) {
-for (let i = 0; i < e.changedTouches.length; i++) {
-if (e.changedTouches[i].identifier === lookId) lookId = null;
-}
-}
-tRight.addEventListener('touchend', endLook);
-tRight.addEventListener('touchcancel', endLook);
-const bFire = document.getElementById('btn-fire');
-bFire.addEventListener('touchstart', function(e) { e.preventDefault(); isFiring = true; shootPlayer(); }, { passive: false });
-bFire.addEventListener('touchend', function(e) { e.preventDefault(); isFiring = false; });
-bFire.addEventListener('touchcancel', function() { isFiring = false; });
-document.getElementById('btn-jump').addEventListener('touchstart', function(e) {
-e.preventDefault();
-if (player.alive && player.onGround && !shopOpen) { player.velY = 8; player.onGround = false; }
-}, { passive: false });
-document.getElementById('btn-reload').addEventListener('touchstart', function(e) { e.preventDefault(); reloadWeapon(); }, { passive: false });
-document.getElementById('btn-switch').addEventListener('touchstart', function(e) {
-e.preventDefault();
-const n = player.activeSlot === 1 ? 2 : 1;
-if (player.inventory[n]) switchSlot(n);
-else showMsg('Купите оружие в магазине!', 1200);
-}, { passive: false });
-document.getElementById('btn-shop').addEventListener('touchstart', function(e) { e.preventDefault(); toggleShop(); }, { passive: false });
-const bPlant = document.getElementById('btn-plant');
-bPlant.addEventListener('touchstart', function(e) { e.preventDefault(); isPlanting = true; }, { passive: false });
-bPlant.addEventListener('touchend', function(e) { e.preventDefault(); isPlanting = false; });
-bPlant.addEventListener('touchcancel', function() { isPlanting = false; });
-window.toggleShop = function(f) {
-shopOpen = typeof f === 'boolean' ? f : !shopOpen;
-document.getElementById('shop').style.display = shopOpen ? 'block' : 'none';
-};
-window.buyWeapon = function(k) {
-const prices = { pistol: 700, smg: 1250, rifle: 2700, awp: 4750 };
-const p = prices[k];
-if (player.money < p) { showMsg('Недостаточно денег!', 1200); return; }
-player.money -= p;
-const w = WEAPONS[k];
-player.inventory[w.slot] = Object.assign({}, w, { ammo: w.mag });
-switchSlot(w.slot);
-toggleShop(false);
-updateHUD();
-};
-function switchSlot(s) {
-if (!player.inventory[s]) return;
-player.activeSlot = s;
-gunBody.material.color.setHex(player.inventory[s].color);
-updateHUD();
-}
-function reloadWeapon() {
-const w = player.inventory[player.activeSlot];
-if (!w || player.reloading || w.ammo === w.mag) return;
-player.reloading = true;
-showMsg('Перезарядка...', 900);
-setTimeout(function() { w.ammo = w.mag; player.reloading = false; updateHUD(); }, 900);
-}
-const ray = new THREE.Raycaster();
-function tracer(a, b, c) {
-const l = new THREE.Line(
-new THREE.BufferGeometry().setFromPoints([a, b]),
-new THREE.LineBasicMaterial({ color: c || 0xffff00 })
-);
-scene.add(l);
-setTimeout(function() { scene.remove(l); }, 70);
-}
-function shootPlayer() {
-if (!player.alive || shopOpen) return;
-const w = player.inventory[player.activeSlot];
-const now = performance.now();
-if (!w || player.reloading || now - player.lastShot < w.rate) return;
-if (w.ammo <= 0) { reloadWeapon(); return; }
-w.ammo--;
-player.lastShot = now;
-updateHUD();
-gunBody.position.z = -0.35;
-setTimeout(function() { gunBody.position.z = -0.45; }, 60);
-ray.setFromCamera(new THREE.Vector2(0, 0), camera);
-const botParts = [];
-bots.forEach(function(b) { if (b.alive) botParts.push(b.body, b.head); });
-const wallMeshes = walls.map(function(w) { return w.mesh; });
-const hits = ray.intersectObjects(botParts.concat(wallMeshes));
-const sp = new THREE.Vector3();
-gunBody.getWorldPosition(sp);
-let ep = ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(100));
-if (hits.length > 0) {
-ep = hits[0].point;
-const ho = hits[0].object;
-const bot = bots.find(function(b) { return b.body === ho || b.head === ho; });
-if (bot && bot.team === 'CT') {
-bot.hp -= w.damage * (ho === bot.head ? 2.5 : 1);
-if (bot.hp <= 0) {
-bot.alive = false;
-bot.mesh.visible = false;
-player.money += 300;
-showMsg('Враг уничтожен! (+$300)', 1000);
-}
-}
-}
-tracer(sp, ep, 0xffee55);
-}
-function hitWall(pos, r) {
-const rad = r || 0.8;
-const box = new THREE.Box3(
-new THREE.Vector3(pos.x - rad, 0, pos.z - rad),
-new THREE.Vector3(pos.x + rad, 2, pos.z + rad)
-);
-for (let i = 0; i < walls.length; i++) {
-if (box.intersectsBox(walls[i].box)) return true;
-}
-return false;
-}
-function updateBots(dt, now) {
-bots.forEach(function(bot) {
-if (!bot.alive) return;
-if (bot.mesh.position.distanceTo(bot.targetPoint) < 2) {
-if (bot.team === 'T') {
-const s = Math.random() < 0.5 ? siteA : siteB;
-bot.targetPoint.set(s.x + (Math.random() - 0.5) * 16, 0, s.z + (Math.random() - 0.5) * 16);
-} else {
-bot.targetPoint.set((Math.random() - 0.5) * 90, 0, -20 + (Math.random() - 0.5) * 60);
-}
-}
-const d = bot.targetPoint.clone().sub(bot.mesh.position);
-d.y = 0;
-if (d.length() > 0.1) {
-d.normalize();
-const np = bot.mesh.position.clone().addScaledVector(d, 5.5 * dt);
-if (!hitWall(np, 0.7)) bot.mesh.position.copy(np);
-else bot.targetPoint.set((Math.random() - 0.5) * 100, 0, (Math.random() - 0.5) * 100);
-}
-const ens = bots.filter(function(o) { return o.alive && o.team !== bot.team; });
-if (bot.team === 'CT' && player.alive) ens.push({ isPlayer: true, pos: camera.position });
-for (let i = 0; i < ens.length; i++) {
-const en = ens[i];
-const ep = en.isPlayer ? en.pos : en.mesh.position;
-if (bot.mesh.position.distanceTo(ep) < 38 && now - bot.lastShot > 950) {
-bot.lastShot = now;
-tracer(
-bot.mesh.position.clone().add(new THREE.Vector3(0, 1.5, 0)),
-ep.clone().add(new THREE.Vector3(0, en.isPlayer ? -0.3 : 1.4, 0)),
-bot.team === 'T' ? 0xff4444 : 0x44aaff
-);
-if (Math.random() < 0.42) {
-if (en.isPlayer) {
-player.hp -= 12;
-if (player.hp <= 0) { player.hp = 0; player.alive = false; showMsg('Вы погибли!', 2500); }
-} else {
-en.hp -= 25;
-if (en.hp <= 0) { en.alive = false; en.mesh.visible = false; }
-}
-}
-break;
-}
-}
-});
-}
-function endRound(w, r) {
-if (match.roundEnding) return;
-match.roundEnding = true;
-if (w === 'T') { match.scoreT++; player.money += 3250; }
-else { match.scoreCT++; player.money += 1900; }
-showMsg('Раунд ' + match.round + ': Победа ' + w + '! (' + r + ')', 3500);
-updateHUD();
-setTimeout(function() {
-match.round++; match.roundTime = 90; match.bombPlanted = false;
-match.bombTimer = 25; match.plantProgress = 0; match.roundEnding = false;
-bombMesh.visible = false;
-spawnTeams();
-updateHUD();
-}, 3800);
-}
-function updateRound(dt) {
-if (match.roundEnding) return;
-const near = camera.position.distanceTo(siteA) < 5.8 || camera.position.distanceTo(siteB) < 5.8;
-const pw = document.getElementById('progress-wrap');
-const pb = document.getElementById('progress-bar');
-if (player.alive && !match.bombPlanted && near) bPlant.style.display = 'flex';
-else { bPlant.style.display = 'none'; isPlanting = false; }
-if (player.alive && !match.bombPlanted && near && isPlanting) {
-match.plantProgress += dt;
-pw.style.display = 'block';
-pb.style.width = Math.min(100, (match.plantProgress / 3) * 100) + '%';
-if (match.plantProgress >= 3) {
-match.bombPlanted = true; isPlanting = false;
-pw.style.display = 'none'; bPlant.style.display = 'none';
-bombMesh.position.set(camera.position.x, 0.15, camera.position.z);
-bombMesh.visible = true;
-player.money += 300;
-showMsg('БОМБА УСТАНОВЛЕНА! (25с)', 2500);
-}
-} else {
-match.plantProgress = 0;
-pw.style.display = 'none';
-}
-if (match.bombPlanted) {
-match.bombTimer -= dt;
-if (match.bombTimer <= 0) { endRound('T', 'Бомба взорвалась'); return; }
-} else {
-match.roundTime -= dt;
-if (match.roundTime <= 0) { endRound('CT', 'Время вышло'); return; }
-}
-const aT = (player.alive ? 1 : 0) + bots.filter(function(b) { return b.team === 'T' && b.alive; }).length;
-const aCT = bots.filter(function(b) { return b.team === 'CT' && b.alive; }).length;
-if (aCT === 0) endRound('T', 'Спецназ уничтожен');
-else if (aT === 0 && !match.bombPlanted) endRound('CT', 'Террористы уничтожены');
-}
-let msgT;
-function showMsg(t, d) {
-const el = document.getElementById('center-msg');
-el.textContent = t;
-clearTimeout(msgT);
-msgT = setTimeout(function() { el.textContent = ''; }, d || 2000);
-}
-function updateHUD() {
-document.getElementById('score-t').textContent = match.scoreT;
-document.getElementById('score-ct').textContent = match.scoreCT;
-document.getElementById('hp').textContent = player.hp;
-document.getElementById('money').textContent = player.money;
-document.getElementById('round').textContent = match.round;
-const w = player.inventory[player.activeSlot];
-if (w) {
-document.getElementById('weapon-name').textContent = w.name;
-document.getElementById('ammo').textContent = w.ammo;
-document.getElementById('max-ammo').textContent = w.mag;
-}
-const tv = Math.max(0, Math.ceil(match.bombPlanted ? match.bombTimer : match.roundTime));
-const min = String(Math.floor(tv / 60)).padStart(2, '0');
-const sec = String(tv % 60).padStart(2, '0');
-document.getElementById('timer').textContent = min + ':' + sec;
-document.getElementById('bomb-status').textContent = match.bombPlanted
-? 'ТИКАЕТ: ' + Math.ceil(match.bombTimer) + 'с'
-: 'Бомба у вас';
-}
-spawnTeams();
-let prev = performance.now();
-function animate() {
-requestAnimationFrame(animate);
-const now = performance.now();
-const dt = Math.min(0.05, (now - prev) / 1000);
-prev = now;
-if (isFiring) shootPlayer();
-if (player.alive && !shopOpen) {
-const fw = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-const rt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-const mv = new THREE.Vector3();
-mv.addScaledVector(fw, -joyVec.y);
-mv.addScaledVector(rt, joyVec.x);
-if (mv.length() > 0.05) {
-mv.multiplyScalar(10 * dt);
-const tx = camera.position.clone().add(new THREE.Vector3(mv.x, 0, 0));
-if (!hitWall(tx)) camera.position.x = tx.x;
-const tz = camera.position.clone().add(new THREE.Vector3(0, 0, mv.z));
-if (!hitWall(tz)) camera.position.z = tz.z;
-}
-player.velY -= 20 * dt;
-camera.position.y += player.velY * dt;
-if (camera.position.y <= 1.8) { camera.position.y = 1.8; player.velY = 0; player.onGround = true; }
-}
-updateBots(dt, now);
-updateRound(dt);
-updateHUD();
-renderer.render(scene, camera);
-}
-window.addEventListener('resize', function() {
-camera.aspect = window.innerWidth / window.innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(window.innerWidth, window.innerHeight);
-});
-animate();
-}

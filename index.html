@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b0e14" />
-  <title>CS2 3D PRO — Modular Edition</title>
+  <title>CS2 3D PRO — Season 1</title>
   <link rel="apple-touch-icon" href="icon.png" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com"></script>
@@ -21,97 +21,86 @@
 <!-- ГЛАВНОЕ МЕНЮ -->
 <div id="menu">
   <div class="menu-header">
-    <div class="logo">CS2 3D PRO <span>MODULAR</span></div>
+    <div class="logo">CS2 3D PRO <span>SEASON 1</span></div>
     <div class="header-right">
       <div class="coin-pill">🪙 <b id="menu-coins">0</b></div>
-      <div class="profile-box">BP Ур. <b id="menu-bp-lvl">1</b> • Побед: <b id="stat-wins">0</b> • Фрагов: <b id="stat-kills">0</b></div>
+      <div class="profile-box">Побед: <b id="stat-wins">0</b> • Фрагов: <b id="stat-kills">0</b></div>
     </div>
   </div>
 
   <!-- Вкладки меню -->
   <div class="menu-tabs">
     <button class="tab-btn active" id="tab-play" onclick="switchMenuTab('play')">🎮 ИГРАТЬ</button>
-    <button class="tab-btn" id="tab-cases" onclick="switchMenuTab('cases')">📦 КЕЙСЫ И СКИНЫ</button>
-    <button class="tab-btn" id="tab-bp" onclick="switchMenuTab('bp')">🎖️ БОЕВОЙ ПРОПУСК</button>
+    <button class="tab-btn" id="tab-cases" onclick="switchMenuTab('cases')">📦 КЕЙСЫ</button>
+    <button class="tab-btn" id="tab-bp" onclick="switchMenuTab('bp')">🎖️ БОЕВОЙ ПРОПУСК (<span id="bp-lvl-badge">1</span> ур.)</button>
   </div>
 
   <!-- ВКЛАДКА: ИГРАТЬ -->
-  <div class="menu-body" id="view-play">
-    <div class="card">
-      <h3>1. Карта</h3>
-      <div class="maps-grid">
-        <button class="map-btn active" id="map-dust" onclick="selectMap('dust')">DUST II<small>Пустыня</small></button>
-        <button class="map-btn" id="map-mirage" onclick="selectMap('mirage')">MIRAGE<small>Дворец</small></button>
-        <button class="map-btn" id="map-nuke" onclick="selectMap('nuke')">NUKE<small>Бункер</small></button>
-        <button class="map-btn" id="map-inferno" onclick="selectMap('inferno')">INFERNO<small>Улицы</small></button>
+  <div class="tab-content" id="view-play">
+    <div class="menu-body">
+      <div class="card">
+        <h3>1. Карта и скин оружия</h3>
+        <div class="maps-grid">
+          <button class="map-btn active" id="map-dust" onclick="selectMap('dust')">DUST II<small>Пустыня</small></button>
+          <button class="map-btn" id="map-mirage" onclick="selectMap('mirage')">MIRAGE<small>Дворец</small></button>
+          <button class="map-btn" id="map-nuke" onclick="selectMap('nuke')">NUKE<small>Бункер</small></button>
+          <button class="map-btn" id="map-inferno" onclick="selectMap('inferno')">INFERNO<small>Улицы</small></button>
+        </div>
+        <h3>Выбранный скин</h3>
+        <div class="skins-grid" id="menu-skins-list"></div>
       </div>
-      <h3>Экипированный скин</h3>
-      <div id="equipped-skin-label" class="equipped-box">Стандарт</div>
+
+      <div class="card">
+        <h3>2. Команда и настройки</h3>
+        <div class="row-btns">
+          <button class="side-btn t active" id="side-t" onclick="selectSide('T')">ТЕРРОРИСТЫ (T)</button>
+          <button class="side-btn ct" id="side-ct" onclick="selectSide('CT')">СПЕЦНАЗ (CT)</button>
+        </div>
+
+        <div class="slider-wrap">
+          Чувствительность обзора: <b id="sens-val">5</b>
+          <input type="range" min="1" max="10" value="5" oninput="updateSens(this.value)" />
+        </div>
+
+        <h3>3. Мультиплеер с другом</h3>
+        <div class="mp-row">
+          <button class="mp-btn host" onclick="hostRoom()">Создать комнату</button>
+        </div>
+        <div class="mp-row">
+          <input type="text" id="room-code-input" class="mp-input" maxlength="4" placeholder="КОД" />
+          <button class="mp-btn" onclick="joinRoom()">Войти</button>
+        </div>
+        <div id="mp-status">Одиночный режим (шанс 10% на 10 🪙 за победу!)</div>
+      </div>
     </div>
-
-    <div class="card">
-      <h3>2. Команда и настройки</h3>
-      <div class="row-btns">
-        <button class="side-btn t active" id="side-t" onclick="selectSide('T')">ТЕРРОРИСТЫ (T)</button>
-        <button class="side-btn ct" id="side-ct" onclick="selectSide('CT')">СПЕЦНАЗ (CT)</button>
-      </div>
-
-      <div class="slider-wrap">
-        Чувствительность обзора: <b id="sens-val">5</b>
-        <input type="range" min="1" max="10" value="5" oninput="updateSens(this.value)" />
-      </div>
-
-      <h3>3. Мультиплеер с другом</h3>
-      <div class="mp-row">
-        <button class="mp-btn host" onclick="hostRoom()">Создать комнату</button>
-      </div>
-      <div class="mp-row">
-        <input type="text" id="room-code-input" class="mp-input" maxlength="4" placeholder="КОД" />
-        <button class="mp-btn" onclick="joinRoom()">Войти по коду</button>
-      </div>
-      <div id="mp-status">Одиночный режим (с ботами)</div>
-    </div>
+    <button class="play-main" onclick="launchGame()">НАЧАТЬ МАТЧ</button>
   </div>
 
-  <!-- ВКЛАДКА: КЕЙСЫ И ИНВЕНТАРЬ -->
-  <div class="menu-body" id="view-cases" style="display:none;">
-    <div class="card">
-      <h3>Открыть кейсы (За победу 10% шанс +10 🪙)</h3>
-      <div class="cases-list">
-        <div class="case-item">
-          <div><b>Кейс «Операция Браво»</b><small>Шанс на Asiimov и HyperBeast</small></div>
-          <button class="open-case-btn" onclick="openCase('bravo', 10)">Открыть 10 🪙</button>
-        </div>
-        <div class="case-item">
-          <div><b>Кейс «Золотая коллекция»</b><small>Повышенный шанс на Золото и Дракона</small></div>
-          <button class="open-case-btn gold" onclick="openCase('gold', 25)">Открыть 25 🪙</button>
-        </div>
+  <!-- ВКЛАДКА: КЕЙСЫ -->
+  <div class="tab-content" id="view-cases" style="display:none;">
+    <div class="cases-container">
+      <div class="case-box">
+        <div class="case-icon">📦</div>
+        <h2>Оружейный кейс «REVOLUTION»</h2>
+        <p>Выбей редкий скин для своего оружия! Стоимость открытия: <b>10 🪙</b></p>
+        <div id="case-roulette">Нажми «Открыть кейс»</div>
+        <button class="play-main" id="btn-open-case" onclick="openCase()">ОТКРЫТЬ ЗА 10 🪙</button>
       </div>
-      <div id="case-roulette" class="roulette-box">Нажми «Открыть», чтобы испытать удачу!</div>
-    </div>
-
-    <div class="card">
-      <h3>Мои скины (нажми чтобы надеть)</h3>
-      <div class="skins-grid" id="inventory-grid"></div>
     </div>
   </div>
 
   <!-- ВКЛАДКА: БОЕВОЙ ПРОПУСК -->
-  <div class="menu-body" id="view-bp" style="display:none;">
-    <div class="card" style="grid-column: 1 / -1;">
-      <div class="bp-header">
-        <div>
-          <h3>Сезон 1: TactiCore Pass</h3>
-          <small style="color:#9ab;">Зарабатывай опыт за фраги (+25 XP) и победы (+100 XP)</small>
-        </div>
-        <div class="bp-xp-info">Уровень <b id="bp-level-big">1</b> (<span id="bp-xp-text">0 / 200 XP</span>)</div>
+  <div class="tab-content" id="view-bp" style="display:none;">
+    <div class="bp-header-card">
+      <div>
+        <h2>БОЕВОЙ ПРОПУСК — СЕЗОН 1</h2>
+        <p>Уровень: <b id="bp-lvl">1</b> / 15 • Опыт: <b id="bp-xp">0</b> / <b id="bp-xp-max">100</b> XP</p>
+        <div class="bp-bar-bg"><div id="bp-bar-fill"></div></div>
       </div>
-      <div class="bp-progress-bg"><div id="bp-progress-fill" class="bp-progress-fill"></div></div>
-      <div class="bp-track" id="bp-track"></div>
+      <button class="bp-pass-btn" id="btn-buy-pass" onclick="buyBattlePass()">КУПИТЬ ELITE PASS (30 🪙)</button>
     </div>
+    <div class="bp-track" id="bp-track-list"></div>
   </div>
-
-  <button class="play-main" onclick="launchGame()">НАЧАТЬ МАТЧ</button>
 </div>
 
 <!-- ИГРОВОЙ HUD -->
@@ -157,7 +146,7 @@
 <button class="btn" id="btn-nade">ГРАНАТА</button>
 <button class="btn" id="btn-plant">ЗАЛОЖИТЬ</button>
 
-<!-- МАГАЗИН В МАТЧЕ -->
+<!-- МАГАЗИН В БОЮ -->
 <div id="shop">
   <h2>Магазин снаряжения</h2>
   <div class="shop-grid">
@@ -172,11 +161,10 @@
 </div>
 
 <!-- ПОДКЛЮЧЕНИЕ МОДУЛЕЙ -->
-<script src="data.js"></script>
 <script src="audio.js"></script>
-<script src="engine3d.js"></script>
-<script src="network.js"></script>
+<script src="data.js"></script>
+<script src="maps.js"></script>
+<script src="engine.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
-

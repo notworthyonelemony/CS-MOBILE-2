@@ -4,291 +4,49 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Mini CS2 3D</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #111;
-      font-family: -apple-system, Arial, sans-serif;
-      color: #fff;
-    }
-    #hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 5;
-    }
-    .top-bar {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 16px;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 6px 16px;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: bold;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #111; font-family: Arial, sans-serif; color: #fff; }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+    .top-bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; background: rgba(0,0,0,0.65); padding: 6px 16px; border-radius: 8px; font-size: 16px; font-weight: bold; }
     .ct { color: #4da6ff; }
     .t { color: #ff5c33; }
-    .stats-left {
-      position: absolute;
-      top: 10px;
-      left: 12px;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      line-height: 1.4;
-    }
-    .stats-right {
-      position: absolute;
-      top: 10px;
-      right: 12px;
-      background: rgba(0, 0, 0, 0.65);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      line-height: 1.4;
-      text-align: right;
-    }
-    #crosshair {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      width: 16px;
-      height: 16px;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 6;
-    }
-    #crosshair::before, #crosshair::after {
-      content: "";
-      position: absolute;
-      background: #00ff66;
-    }
+    .stats-left { position: absolute; top: 10px; left: 12px; background: rgba(0,0,0,0.65); padding: 6px 12px; border-radius: 8px; font-size: 13px; line-height: 1.4; }
+    .stats-right { position: absolute; top: 10px; right: 12px; background: rgba(0,0,0,0.65); padding: 6px 12px; border-radius: 8px; font-size: 13px; line-height: 1.4; text-align: right; }
+    #crosshair { position: fixed; top: 50%; left: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
+    #crosshair::before, #crosshair::after { content: ""; position: absolute; background: #00ff66; }
     #crosshair::before { left: 7px; top: 0; width: 2px; height: 16px; }
     #crosshair::after { top: 7px; left: 0; width: 16px; height: 2px; }
-    #center-msg {
-      position: fixed;
-      top: 24%;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 18px;
-      font-weight: bold;
-      text-shadow: 0 2px 6px #000;
-      text-align: center;
-      width: 85%;
-    }
-    #progress-wrap {
-      position: fixed;
-      top: 36%;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 220px;
-      height: 16px;
-      background: rgba(0, 0, 0, 0.75);
-      border: 1px solid #fff;
-      border-radius: 4px;
-      display: none;
-    }
+    #center-msg { position: fixed; top: 24%; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: bold; text-shadow: 0 2px 6px #000; text-align: center; width: 85%; }
+    #progress-wrap { position: fixed; top: 36%; left: 50%; transform: translateX(-50%); width: 220px; height: 16px; background: rgba(0,0,0,0.75); border: 1px solid #fff; border-radius: 4px; display: none; }
     #progress-bar { height: 100%; width: 0%; background: #ffaa00; }
-    #touch-left {
-      position: fixed;
-      left: 0;
-      top: 0;
-      width: 45%;
-      height: 100%;
-      z-index: 4;
-    }
-    #touch-right {
-      position: fixed;
-      right: 0;
-      top: 0;
-      width: 55%;
-      height: 100%;
-      z-index: 4;
-    }
-    #joy-base {
-      position: fixed;
-      width: 110px;
-      height: 110px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.15);
-      border: 2px solid rgba(255, 255, 255, 0.4);
-      display: none;
-      pointer-events: none;
-      transform: translate(-50%, -50%);
-      z-index: 7;
-    }
-    #joy-stick {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.75);
-      transform: translate(-50%, -50%);
-    }
-    .btn-touch {
-      position: fixed;
-      z-index: 8;
-      pointer-events: auto;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.65);
-      background: rgba(0, 0, 0, 0.55);
-      color: #fff;
-      font-weight: bold;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-    }
-    #btn-fire {
-      right: 26px;
-      bottom: 28px;
-      width: 84px;
-      height: 84px;
-      background: rgba(255, 60, 0, 0.65);
-      font-size: 16px;
-    }
-    #btn-jump {
-      right: 124px;
-      bottom: 24px;
-      width: 58px;
-      height: 58px;
-      font-size: 13px;
-    }
-    #btn-reload {
-      right: 120px;
-      bottom: 94px;
-      width: 54px;
-      height: 54px;
-      font-size: 12px;
-    }
-    #btn-switch {
-      right: 32px;
-      bottom: 126px;
-      width: 56px;
-      height: 56px;
-      font-size: 12px;
-    }
-    #btn-shop {
-      left: 16px;
-      top: 68px;
-      width: 76px;
-      height: 36px;
-      border-radius: 8px;
-      font-size: 13px;
-      background: rgba(30, 90, 160, 0.75);
-    }
-    #btn-plant {
-      left: 50%;
-      bottom: 26px;
-      transform: translateX(-50%);
-      width: 150px;
-      height: 46px;
-      border-radius: 10px;
-      background: rgba(220, 40, 0, 0.85);
-      font-size: 14px;
-      display: none;
-    }
-    #shop {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(15, 20, 28, 0.96);
-      border: 2px solid #4da6ff;
-      padding: 16px;
-      border-radius: 12px;
-      width: 310px;
-      max-width: 92vw;
-      display: none;
-      pointer-events: auto;
-      z-index: 20;
-    }
-    #shop h2 {
-      margin-bottom: 10px;
-      text-align: center;
-      font-size: 17px;
-    }
-    .shop-btn {
-      width: 100%;
-      padding: 10px;
-      margin-bottom: 6px;
-      background: #1f2a38;
-      color: #fff;
-      border: 1px solid #3c5068;
-      border-radius: 6px;
-      font-size: 14px;
-      text-align: left;
-    }
-    .shop-close {
-      width: 100%;
-      padding: 9px;
-      margin-top: 4px;
-      background: #c0392b;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      font-size: 14px;
-    }
-    #overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.9);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 14px;
-      z-index: 30;
-      text-align: center;
-      padding: 20px;
-      pointer-events: auto;
-    }
-    #overlay h1 {
-      font-size: 26px;
-      color: #ff6600;
-    }
-    #overlay p {
-      font-size: 14px;
-      color: #ddd;
-      max-width: 420px;
-    }
-    #start-btn {
-      padding: 16px 36px;
-      font-size: 20px;
-      background: #ff6600;
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      font-weight: bold;
-      pointer-events: auto;
-    }
+    #touch-left { position: fixed; left: 0; top: 0; width: 45%; height: 100%; z-index: 4; }
+    #touch-right { position: fixed; right: 0; top: 0; width: 55%; height: 100%; z-index: 4; }
+    #joy-base { position: fixed; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.4); display: none; pointer-events: none; transform: translate(-50%, -50%); z-index: 7; }
+    #joy-stick { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,0.75); transform: translate(-50%, -50%); }
+    .btn-touch { position: fixed; z-index: 8; pointer-events: auto; border-radius: 50%; border: 2px solid rgba(255,255,255,0.65); background: rgba(0,0,0,0.55); color: #fff; font-weight: bold; display: flex; justify-content: center; align-items: center; text-align: center; }
+    #btn-fire { right: 26px; bottom: 28px; width: 84px; height: 84px; background: rgba(255,60,0,0.65); font-size: 16px; }
+    #btn-jump { right: 124px; bottom: 24px; width: 58px; height: 58px; font-size: 13px; }
+    #btn-reload { right: 120px; bottom: 94px; width: 54px; height: 54px; font-size: 12px; }
+    #btn-switch { right: 32px; bottom: 126px; width: 56px; height: 56px; font-size: 12px; }
+    #btn-shop { left: 16px; top: 68px; width: 76px; height: 36px; border-radius: 8px; font-size: 13px; background: rgba(30,90,160,0.75); }
+    #btn-plant { left: 50%; bottom: 26px; transform: translateX(-50%); width: 150px; height: 46px; border-radius: 10px; background: rgba(220,40,0,0.85); font-size: 14px; display: none; }
+    #shop { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(15,20,28,0.96); border: 2px solid #4da6ff; padding: 16px; border-radius: 12px; width: 310px; max-width: 92vw; display: none; pointer-events: auto; z-index: 20; }
+    #shop h2 { margin-bottom: 10px; text-align: center; font-size: 17px; }
+    .shop-btn { width: 100%; padding: 10px; margin-bottom: 6px; background: #1f2a38; color: #fff; border: 1px solid #3c5068; border-radius: 6px; font-size: 14px; text-align: left; }
+    .shop-close { width: 100%; padding: 9px; margin-top: 4px; background: #c0392b; color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 14px; }
+    #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; z-index: 30; text-align: center; padding: 20px; pointer-events: auto; }
+    #overlay h1 { font-size: 26px; color: #ff6600; }
+    #overlay p { font-size: 14px; color: #ddd; max-width: 420px; }
+    #start-btn { padding: 16px 36px; font-size: 20px; background: #ff6600; color: #fff; border: none; border-radius: 10px; font-weight: bold; pointer-events: auto; }
   </style>
 </head>
 <body>
 
 <div id="overlay">
   <h1>MINI CS2 3D</h1>
-  <p id="load-status">Загрузка 3D-движка...</p>
+  <p id="load-status">Подключение 3D-движка...</p>
   <button id="start-btn" style="display:none;">ИГРАТЬ</button>
 </div>
 
@@ -332,29 +90,29 @@
   <button class="shop-close" ontouchstart="toggleShop(false)" onclick="toggleShop(false)">ЗАКРЫТЬ</button>
 </div>
 
+<script src="https://jsdelivr.net"></script>
 <script>
-(function loadThree() {
-  const s = document.createElement('script');
-  const host = ['cdn', 'js', 'cloudflare', 'com'].join('.');
-  const path = ['ajax', 'libs', 'three.js', 'r128', 'three.min.js'].join('/');
-  s.src = 'https://' + host + '/' + path;
-  s.onload = function() {
-    document.getElementById('load-status').textContent = 'Поверни телефон горизонтально. Слева — ходьба, справа — обзор.';
-    const btn = document.getElementById('start-btn');
-    btn.style.display = 'block';
-    const go = function(e) {
-      if (e) e.preventDefault();
-      document.getElementById('overlay').style.display = 'none';
-    };
-    btn.addEventListener('touchstart', go, { passive: false });
-    btn.addEventListener('click', go);
-    initGame();
-  };
-  s.onerror = function() {
-    document.getElementById('load-status').textContent = 'Ошибка сети. Обнови страницу.';
-  };
-  document.head.appendChild(s);
-})();
+window.addEventListener('load', function() {
+  const statusEl = document.getElementById('load-status');
+  const startBtn = document.getElementById('start-btn');
+
+  if (typeof THREE === 'undefined') {
+    statusEl.textContent = 'Не удалось загрузить 3D (проверь интернет или VPN).';
+    return;
+  }
+
+  statusEl.textContent = 'Поверни телефон горизонтально. Слева — ходьба, справа — обзор.';
+  startBtn.style.display = 'block';
+
+  function startGame(e) {
+    if (e) e.preventDefault();
+    document.getElementById('overlay').style.display = 'none';
+  }
+  startBtn.addEventListener('touchstart', startGame, { passive: false });
+  startBtn.addEventListener('click', startGame);
+
+  initGame();
+});
 
 function initGame() {
   const scene = new THREE.Scene();
@@ -372,55 +130,61 @@ function initGame() {
   dir.position.set(50, 80, 50);
   scene.add(dir);
 
-const gunGroup = new THREE.Group();
-const gunBody = new THREE.Mesh(
-new THREE.BoxGeometry(0.12, 0.14, 0.55),
-new THREE.MeshStandardMaterial({ color: 0x222222 })
-);
-gunBody.position.set(0.25, -0.22, -0.45);
-gunGroup.add(gunBody);
-camera.add(gunGroup);
-scene.add(camera);
-const walls = [];
-const floor = new THREE.Mesh(
-new THREE.PlaneGeometry(160, 160),
-new THREE.MeshStandardMaterial({ color: 0xc2b280 })
-);
-floor.rotation.x = -Math.PI / 2;
-scene.add(floor);
-function addWall(x, y, z, w, h, d, c = 0x8b7d6b) {
-const m = new THREE.Mesh(
-new THREE.BoxGeometry(w, h, d),
-new THREE.MeshStandardMaterial({ color: c })
-);
-m.position.set(x, y + h / 2, z);
-scene.add(m);
-walls.push({ mesh: m, box: new THREE.Box3().setFromObject(m) });
-}
-addWall(0, 0, -75, 150, 8, 2);
-addWall(0, 0, 75, 150, 8, 2);
-addWall(-75, 0, 0, 2, 8, 150);
-addWall(75, 0, 0, 2, 8, 150);
-addWall(0, 0, 0, 18, 6, 18, 0x7a6a58);
-addWall(-28, 0, -15, 14, 5, 4);
-addWall(28, 0, -15, 14, 5, 4);
-addWall(-28, 0, 20, 12, 5, 12);
-addWall(28, 0, 20, 12, 5, 12);
-addWall(0, 0, -38, 24, 5, 4);
-addWall(0, 0, 38, 24, 5, 4);
-addWall(-45, 0, -45, 4, 3, 4, 0x6b4423);
-addWall(45, 0, -45, 4, 3, 4, 0x6b4423);
-addWall(-15, 0, -52, 4, 3, 4, 0x6b4423);
-addWall(15, 0, -52, 4, 3, 4, 0x6b4423);
-const siteA = new THREE.Vector3(-48, 0, -48);
-const siteB = new THREE.Vector3(48, 0, -48);
-function mkSite(p, c) {
-const r = new THREE.Mesh(
-new THREE.RingGeometry(4.8, 5.6, 32),
-new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })
-);
-r.rotation.x = -Math.PI / 2;
-r.position.set(p.x, 0.05, p.z);
+  const gunGroup = new THREE.Group();
+  const gunBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 0.14, 0.55),
+    new THREE.MeshStandardMaterial({ color: 0x222222 })
+  );
+  gunBody.position.set(0.25, -0.22, -0.45);
+  gunGroup.add(gunBody);
+  camera.add(gunGroup);
+  scene.add(camera);
+
+  const walls = [];
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(160, 160),
+    new THREE.MeshStandardMaterial({ color: 0xc2b280 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  function addWall(x, y, z, w, h, d, c) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color: c || 0x8b7d6b })
+    );
+    m.position.set(x, y + h / 2, z);
+    scene.add(m);
+    walls.push({ mesh: m, box: new THREE.Box3().setFromObject(m) });
+  }
+
+  addWall(0, 0, -75, 150, 8, 2);
+  addWall(0, 0, 75, 150, 8, 2);
+  addWall(-75, 0, 0, 2, 8, 150);
+  addWall(75, 0, 0, 2, 8, 150);
+  addWall(0, 0, 0, 18, 6, 18, 0x7a6a58);
+  addWall(-28, 0, -15, 14, 5, 4);
+  addWall(28, 0, -15, 14, 5, 4);
+  addWall(-28, 0, 20, 12, 5, 12);
+  addWall(28, 0, 20, 12, 5, 12);
+  addWall(0, 0, -38, 24, 5, 4);
+  addWall(0, 0, 38, 24, 5, 4);
+  addWall(-45, 0, -45, 4, 3, 4, 0x6b4423);
+  addWall(45, 0, -45, 4, 3, 4, 0x6b4423);
+  addWall(-15, 0, -52, 4, 3, 4, 0x6b4423);
+  addWall(15, 0, -52, 4, 3, 4, 0x6b4423);
+
+  const siteA = new THREE.Vector3(-48, 0, -48);
+  const siteB = new THREE.Vector3(48, 0, -48);
+
+  function mkSite(p, c) {
+    const r = new THREE.Mesh(
+      new THREE.RingGeometry(4.8, 5.6, 32),
+      new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })
+    );
+    r.rotation.x = -Math.PI / 2;
+
+  r.position.set(p.x, 0.05, p.z);
 scene.add(r);
 }
 mkSite(siteA, 0xff3300);
@@ -439,85 +203,44 @@ rifle: { name: 'AK-47', damage: 38, rate: 125, mag: 30, color: 0x8b4513, slot: 1
 awp: { name: 'AWP', damage: 115, rate: 1100, mag: 5, color: 0x2e5a27, slot: 1 }
 };
 let player = {
-hp: 100,
-money: 800,
-alive: true,
-velY: 0,
-onGround: true,
-inventory: { 1: null, 2: { ...WEAPONS.glock, ammo: 20 } },
-activeSlot: 2,
-lastShot: 0,
-reloading: false
+hp: 100, money: 800, alive: true, velY: 0, onGround: true,
+inventory: { 1: null, 2: { name: 'Glock-18', damage: 26, rate: 240, mag: 20, color: 0x333333, slot: 2, ammo: 20 } },
+activeSlot: 2, lastShot: 0, reloading: false
 };
 let match = {
-round: 1,
-scoreT: 0,
-scoreCT: 0,
-roundTime: 90,
-bombPlanted: false,
-bombTimer: 25,
-plantProgress: 0,
-roundEnding: false
+round: 1, scoreT: 0, scoreCT: 0, roundTime: 90,
+bombPlanted: false, bombTimer: 25, plantProgress: 0, roundEnding: false
 };
 let bots = [];
 function createBot(team, x, z) {
 const g = new THREE.Group();
-const b = new THREE.Mesh(
-new THREE.BoxGeometry(1.1, 1.8, 0.8),
-new THREE.MeshStandardMaterial({ color: team === 'T' ? 0xd9534f : 0x337ab7 })
-);
+const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.8), new THREE.MeshStandardMaterial({ color: team === 'T' ? 0xd9534f : 0x337ab7 }));
 b.position.y = 0.9;
-const h = new THREE.Mesh(
-new THREE.BoxGeometry(0.6, 0.6, 0.6),
-new THREE.MeshStandardMaterial({ color: 0xffdbac })
-);
+const h = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshStandardMaterial({ color: 0xffdbac }));
 h.position.y = 2.1;
 g.add(b, h);
 g.position.set(x, 0, z);
 scene.add(g);
-return {
-team: team,
-mesh: g,
-body: b,
-head: h,
-hp: 100,
-alive: true,
-lastShot: 0,
-targetPoint: new THREE.Vector3(x, 0, z)
-};
+return { team: team, mesh: g, body: b, head: h, hp: 100, alive: true, lastShot: 0, targetPoint: new THREE.Vector3(x, 0, z) };
 }
-let yaw = 0;
-let pitch = 0;
-let shopOpen = false;
-let isFiring = false;
-let isPlanting = false;
+let yaw = 0, pitch = 0, shopOpen = false, isFiring = false, isPlanting = false;
 function spawnTeams() {
 bots.forEach(function(b) { scene.remove(b.mesh); });
 bots = [];
 camera.position.set(0, 1.8, 62);
-yaw = 0;
-pitch = 0;
+yaw = 0; pitch = 0;
 camera.rotation.order = 'YXZ';
 camera.rotation.y = 0;
 camera.rotation.x = 0;
-player.hp = 100;
-player.alive = true;
-player.velY = 0;
+player.hp = 100; player.alive = true; player.velY = 0;
 if (player.inventory[1]) player.inventory[1].ammo = player.inventory[1].mag;
 player.inventory[2].ammo = player.inventory[2].mag;
 bots.push(
-createBot('T', -10, 60),
-createBot('T', 10, 60),
-createBot('T', 0, 56),
-createBot('CT', -45, -55),
-createBot('CT', -35, -50),
-createBot('CT', 45, -55),
-createBot('CT', 35, -50)
+createBot('T', -10, 60), createBot('T', 10, 60), createBot('T', 0, 56),
+createBot('CT', -45, -55), createBot('CT', -35, -50), createBot('CT', 45, -55), createBot('CT', 35, -50)
 );
 }
-let joyId = null;
-let joyStart = { x: 0, y: 0 };
-let joyVec = { x: 0, y: 0 };
+let joyId = null, joyStart = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 };
 const joyBase = document.getElementById('joy-base');
 const joyStick = document.getElementById('joy-stick');
 const tLeft = document.getElementById('touch-left');
@@ -560,8 +283,7 @@ joyVec = { x: 0, y: 0 };
 }
 tLeft.addEventListener('touchend', endJoy);
 tLeft.addEventListener('touchcancel', endJoy);
-let lookId = null;
-let lastLook = { x: 0, y: 0 };
+let lookId = null, lastLook = { x: 0, y: 0 };
 const tRight = document.getElementById('touch-right');
 tRight.addEventListener('touchstart', function(e) {
 e.preventDefault();
@@ -595,46 +317,24 @@ if (e.changedTouches[i].identifier === lookId) lookId = null;
 tRight.addEventListener('touchend', endLook);
 tRight.addEventListener('touchcancel', endLook);
 const bFire = document.getElementById('btn-fire');
-bFire.addEventListener('touchstart', function(e) {
-e.preventDefault();
-isFiring = true;
-shootPlayer();
-}, { passive: false });
-bFire.addEventListener('touchend', function(e) {
-e.preventDefault();
-isFiring = false;
-});
+bFire.addEventListener('touchstart', function(e) { e.preventDefault(); isFiring = true; shootPlayer(); }, { passive: false });
+bFire.addEventListener('touchend', function(e) { e.preventDefault(); isFiring = false; });
 bFire.addEventListener('touchcancel', function() { isFiring = false; });
 document.getElementById('btn-jump').addEventListener('touchstart', function(e) {
 e.preventDefault();
-if (player.alive && player.onGround && !shopOpen) {
-player.velY = 8;
-player.onGround = false;
-}
+if (player.alive && player.onGround && !shopOpen) { player.velY = 8; player.onGround = false; }
 }, { passive: false });
-document.getElementById('btn-reload').addEventListener('touchstart', function(e) {
-e.preventDefault();
-reloadWeapon();
-}, { passive: false });
+document.getElementById('btn-reload').addEventListener('touchstart', function(e) { e.preventDefault(); reloadWeapon(); }, { passive: false });
 document.getElementById('btn-switch').addEventListener('touchstart', function(e) {
 e.preventDefault();
 const n = player.activeSlot === 1 ? 2 : 1;
 if (player.inventory[n]) switchSlot(n);
 else showMsg('Купите оружие в магазине!', 1200);
 }, { passive: false });
-document.getElementById('btn-shop').addEventListener('touchstart', function(e) {
-e.preventDefault();
-toggleShop();
-}, { passive: false });
+document.getElementById('btn-shop').addEventListener('touchstart', function(e) { e.preventDefault(); toggleShop(); }, { passive: false });
 const bPlant = document.getElementById('btn-plant');
-bPlant.addEventListener('touchstart', function(e) {
-e.preventDefault();
-isPlanting = true;
-}, { passive: false });
-bPlant.addEventListener('touchend', function(e) {
-e.preventDefault();
-isPlanting = false;
-});
+bPlant.addEventListener('touchstart', function(e) { e.preventDefault(); isPlanting = true; }, { passive: false });
+bPlant.addEventListener('touchend', function(e) { e.preventDefault(); isPlanting = false; });
 bPlant.addEventListener('touchcancel', function() { isPlanting = false; });
 window.toggleShop = function(f) {
 shopOpen = typeof f === 'boolean' ? f : !shopOpen;
@@ -643,13 +343,10 @@ document.getElementById('shop').style.display = shopOpen ? 'block' : 'none';
 window.buyWeapon = function(k) {
 const prices = { pistol: 700, smg: 1250, rifle: 2700, awp: 4750 };
 const p = prices[k];
-if (player.money < p) {
-showMsg('Недостаточно денег!', 1200);
-return;
-}
+if (player.money < p) { showMsg('Недостаточно денег!', 1200); return; }
 player.money -= p;
 const w = WEAPONS[k];
-player.inventory[w.slot] = { ...w, ammo: w.mag };
+player.inventory[w.slot] = Object.assign({}, w, { ammo: w.mag });
 switchSlot(w.slot);
 toggleShop(false);
 updateHUD();
@@ -665,11 +362,7 @@ const w = player.inventory[player.activeSlot];
 if (!w || player.reloading || w.ammo === w.mag) return;
 player.reloading = true;
 showMsg('Перезарядка...', 900);
-setTimeout(function() {
-w.ammo = w.mag;
-player.reloading = false;
-updateHUD();
-}, 900);
+setTimeout(function() { w.ammo = w.mag; player.reloading = false; updateHUD(); }, 900);
 }
 const ray = new THREE.Raycaster();
 function tracer(a, b, c) {
@@ -685,10 +378,7 @@ if (!player.alive || shopOpen) return;
 const w = player.inventory[player.activeSlot];
 const now = performance.now();
 if (!w || player.reloading || now - player.lastShot < w.rate) return;
-if (w.ammo <= 0) {
-reloadWeapon();
-return;
-}
+if (w.ammo <= 0) { reloadWeapon(); return; }
 w.ammo--;
 player.lastShot = now;
 updateHUD();
@@ -696,11 +386,7 @@ gunBody.position.z = -0.35;
 setTimeout(function() { gunBody.position.z = -0.45; }, 60);
 ray.setFromCamera(new THREE.Vector2(0, 0), camera);
 const botParts = [];
-bots.forEach(function(b) {
-if (b.alive) {
-botParts.push(b.body, b.head);
-}
-});
+bots.forEach(function(b) { if (b.alive) botParts.push(b.body, b.head); });
 const wallMeshes = walls.map(function(w) { return w.mesh; });
 const hits = ray.intersectObjects(botParts.concat(wallMeshes));
 const sp = new THREE.Vector3();
@@ -753,9 +439,7 @@ if (!hitWall(np, 0.7)) bot.mesh.position.copy(np);
 else bot.targetPoint.set((Math.random() - 0.5) * 100, 0, (Math.random() - 0.5) * 100);
 }
 const ens = bots.filter(function(o) { return o.alive && o.team !== bot.team; });
-if (bot.team === 'CT' && player.alive) {
-ens.push({ isPlayer: true, pos: camera.position });
-}
+if (bot.team === 'CT' && player.alive) ens.push({ isPlayer: true, pos: camera.position });
 for (let i = 0; i < ens.length; i++) {
 const en = ens[i];
 const ep = en.isPlayer ? en.pos : en.mesh.position;
@@ -769,17 +453,10 @@ bot.team === 'T' ? 0xff4444 : 0x44aaff
 if (Math.random() < 0.42) {
 if (en.isPlayer) {
 player.hp -= 12;
-if (player.hp <= 0) {
-player.hp = 0;
-player.alive = false;
-showMsg('Вы погибли!', 2500);
-}
+if (player.hp <= 0) { player.hp = 0; player.alive = false; showMsg('Вы погибли!', 2500); }
 } else {
 en.hp -= 25;
-if (en.hp <= 0) {
-en.alive = false;
-en.mesh.visible = false;
-}
+if (en.hp <= 0) { en.alive = false; en.mesh.visible = false; }
 }
 }
 break;
@@ -790,22 +467,13 @@ break;
 function endRound(w, r) {
 if (match.roundEnding) return;
 match.roundEnding = true;
-if (w === 'T') {
-match.scoreT++;
-player.money += 3250;
-} else {
-match.scoreCT++;
-player.money += 1900;
-}
+if (w === 'T') { match.scoreT++; player.money += 3250; }
+else { match.scoreCT++; player.money += 1900; }
 showMsg('Раунд ' + match.round + ': Победа ' + w + '! (' + r + ')', 3500);
 updateHUD();
 setTimeout(function() {
-match.round++;
-match.roundTime = 90;
-match.bombPlanted = false;
-match.bombTimer = 25;
-match.plantProgress = 0;
-match.roundEnding = false;
+match.round++; match.roundTime = 90; match.bombPlanted = false;
+match.bombTimer = 25; match.plantProgress = 0; match.roundEnding = false;
 bombMesh.visible = false;
 spawnTeams();
 updateHUD();
@@ -816,21 +484,15 @@ if (match.roundEnding) return;
 const near = camera.position.distanceTo(siteA) < 5.8 || camera.position.distanceTo(siteB) < 5.8;
 const pw = document.getElementById('progress-wrap');
 const pb = document.getElementById('progress-bar');
-if (player.alive && !match.bombPlanted && near) {
-bPlant.style.display = 'flex';
-} else {
-bPlant.style.display = 'none';
-isPlanting = false;
-}
+if (player.alive && !match.bombPlanted && near) bPlant.style.display = 'flex';
+else { bPlant.style.display = 'none'; isPlanting = false; }
 if (player.alive && !match.bombPlanted && near && isPlanting) {
 match.plantProgress += dt;
 pw.style.display = 'block';
 pb.style.width = Math.min(100, (match.plantProgress / 3) * 100) + '%';
 if (match.plantProgress >= 3) {
-match.bombPlanted = true;
-isPlanting = false;
-pw.style.display = 'none';
-bPlant.style.display = 'none';
+match.bombPlanted = true; isPlanting = false;
+pw.style.display = 'none'; bPlant.style.display = 'none';
 bombMesh.position.set(camera.position.x, 0.15, camera.position.z);
 bombMesh.visible = true;
 player.money += 300;
@@ -842,16 +504,10 @@ pw.style.display = 'none';
 }
 if (match.bombPlanted) {
 match.bombTimer -= dt;
-if (match.bombTimer <= 0) {
-endRound('T', 'Бомба взорвалась');
-return;
-}
+if (match.bombTimer <= 0) { endRound('T', 'Бомба взорвалась'); return; }
 } else {
 match.roundTime -= dt;
-if (match.roundTime <= 0) {
-endRound('CT', 'Время вышло');
-return;
-}
+if (match.roundTime <= 0) { endRound('CT', 'Время вышло'); return; }
 }
 const aT = (player.alive ? 1 : 0) + bots.filter(function(b) { return b.team === 'T' && b.alive; }).length;
 const aCT = bots.filter(function(b) { return b.team === 'CT' && b.alive; }).length;
@@ -908,11 +564,7 @@ if (!hitWall(tz)) camera.position.z = tz.z;
 }
 player.velY -= 20 * dt;
 camera.position.y += player.velY * dt;
-if (camera.position.y <= 1.8) {
-camera.position.y = 1.8;
-player.velY = 0;
-player.onGround = true;
-}
+if (camera.position.y <= 1.8) { camera.position.y = 1.8; player.velY = 0; player.onGround = true; }
 }
 updateBots(dt, now);
 updateRound(dt);

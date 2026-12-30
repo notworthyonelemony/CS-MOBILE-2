@@ -108,6 +108,7 @@ function launchGame() {
 function exitToMenu() {
   inGame = false;
   player.scoped = false;
+  if (document.pointerLockElement) document.exitPointerLock();
   document.getElementById('scope-overlay').style.display = 'none';
   const tagsEl = document.getElementById('nametags');
   if (tagsEl) tagsEl.innerHTML = '';
@@ -122,7 +123,7 @@ function exitToMenu() {
   refreshMenuUI();
 }
 
-// --- СЕНСОРНОЕ УПРАВЛЕНИЕ ---
+// --- СЕНСОРНОЕ УПРАВЛЕНИЕ + КЛАВИАТУРА/МЫШЬ ДЛЯ ПК ---
 let shopOpen = false, isFiring = false, isActionHold = false;
 let joyId = null, joyStart = { x: 0, y: 0 }, joyVec = { x: 0, y: 0 };
 const joyBase = document.getElementById('joy-base');
@@ -193,6 +194,45 @@ function endLook(e) {
 tRight.addEventListener('touchend', endLook);
 tRight.addEventListener('touchcancel', endLook);
 
+// Поддержка ПК (WASD, Пробел, R, B, G, E, Мышь)
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!inGame) return;
+  if (e.code === 'Space' && player.alive && player.onGround && !shopOpen) { player.velY = 8.2; player.onGround = false; }
+  if (e.code === 'KeyR') reloadWeapon();
+  if (e.code === 'KeyB') toggleShop();
+  if (e.code === 'KeyG') throwGrenade();
+  if (e.code === 'KeyE') isActionHold = true;
+  if (e.code === 'KeyQ') {
+    const next = player.slot === 1 ? 2 : 1;
+    if (player.inv[next]) { player.slot = next; player.scoped = false; document.getElementById('scope-overlay').style.display = 'none'; updateHUD(); }
+  }
+});
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'KeyE') isActionHold = false;
+});
+tRight.addEventListener('mousedown', e => {
+  if (!inGame || shopOpen) return;
+  initAudio();
+  if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
+  if (e.button === 0) { isFiring = true; shootPlayer(); }
+  if (e.button === 2) {
+    const w = player.inv[player.slot];
+    if (w && w.scope) { player.scoped = !player.scoped; document.getElementById('scope-overlay').style.display = player.scoped ? 'block' : 'none'; }
+  }
+});
+window.addEventListener('mouseup', () => { isFiring = false; });
+window.addEventListener('mousemove', e => {
+  if (document.pointerLockElement === canvas && inGame && !shopOpen) {
+    const sens = player.scoped ? 0.0012 : 0.0025;
+    player.yaw -= e.movementX * sens;
+    player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * sens));
+  }
+});
+window.addEventListener('contextmenu', e => { if (inGame) e.preventDefault(); });
+
 const btnFire = document.getElementById('btn-fire');
 btnFire.addEventListener('touchstart', e => { e.preventDefault(); initAudio(); isFiring = true; shootPlayer(); });
 btnFire.addEventListener('touchend', e => { e.preventDefault(); isFiring = false; });
@@ -218,55 +258,50 @@ document.getElementById('btn-scope').addEventListener('touchstart', e => {
 });
 document.getElementById('btn-nade').addEventListener('touchstart', e => { e.preventDefault(); throwGrenade(); });
 document.getElementById('btn-shop').addEventListener('touchstart', e => { e.preventDefault(); toggleShop(); });
+
 document.getElementById('btn-menu-exit').addEventListener('touchstart', e => { e.preventDefault(); exitToMenu(); });
 document.getElementById('btn-menu-exit').addEventListener('click', exitToMenu);
-
 const btnPlant = document.getElementById('btn-plant');
 btnPlant.addEventListener('touchstart', e => { e.preventDefault(); isActionHold = true; });
 btnPlant.addEventListener('touchend', e => { e.preventDefault(); isActionHold = false; });
 btnPlant.addEventListener('touchcancel', () => isActionHold = false);
-
 window.toggleShop = function(f) {
-  shopOpen = typeof f === 'boolean' ? f : !shopOpen;
-  document.getElementById('shop').style.display = shopOpen ? 'block' : 'none';
+shopOpen = typeof f === 'boolean' ? f : !shopOpen;
+if (shopOpen && document.pointerLockElement) document.exitPointerLock();
+document.getElementById('shop').style.display = shopOpen ? 'block' : 'none';
 };
-
 window.buyItem = function(key) {
-  const prices = { deagle: 700, mp9: 1250, ak47: 2700, m4a1: 2900, awp: 4750, he: 600 };
-  const cost = prices[key];
-  if (player.money < cost) { showMsg('Недостаточно денег!'); return; }
-  player.money -= cost;
-
-  if (key === 'he') {
-    player.nades = Math.min(2, player.nades + 1);
-    player.armor = 100;
-    showMsg('Куплены граната и броня!');
-  } else {
-    const w = WEAPONS[key];
-    player.inv[w.slot] = { ...w, ammo: w.mag };
-    player.slot = w.slot;
-    player.scoped = false;
-    document.getElementById('scope-overlay').style.display = 'none';
-    showMsg('Куплено: ' + w.name);
-  }
-  toggleShop(false);
-  updateHUD();
-};
-
-function reloadWeapon() {
-  const w = player.inv[player.slot];
-  if (!w || player.reloading || w.ammo === w.mag) return;
-  player.reloading = true;
-  player.scoped = false;
-  document.getElementById('scope-overlay').style.display = 'none';
-  playSound('reload');
-  showMsg('Перезарядка...', 900);
-  setTimeout(() => { w.ammo = w.mag; player.reloading = false; updateHUD(); }, 900);
+const prices = { deagle: 700, mp9: 1250, ak47: 2700, m4a1: 2900, awp: 4750, he: 600 };
+const cost = prices[key];
+if (player.money < cost) { showMsg('Недостаточно денег!'); return; }
+player.money -= cost;
+if (key === 'he') {
+player.nades = Math.min(2, player.nades + 1);
+player.armor = 100;
+showMsg('Куплены граната и броня!');
+} else {
+const w = WEAPONS[key];
+player.inv[w.slot] = { ...w, ammo: w.mag };
+player.slot = w.slot;
+player.scoped = false;
+document.getElementById('scope-overlay').style.display = 'none';
+showMsg('Куплено: ' + w.name);
 }
-
+toggleShop(false);
+updateHUD();
+};
+function reloadWeapon() {
+const w = player.inv[player.slot];
+if (!w || player.reloading || w.ammo === w.mag) return;
+player.reloading = true;
+player.scoped = false;
+document.getElementById('scope-overlay').style.display = 'none';
+playSound('reload');
+showMsg('Перезарядка...', 900);
+setTimeout(() => { w.ammo = w.mag; player.reloading = false; updateHUD(); }, 900);
+}
 // --- СТРЕЛЬБА И УРОН ---
 function flashDamage() {
-
 const fl = document.getElementById('damage-flash');
 fl.style.opacity = '1';
 vibrate(80);
@@ -311,7 +346,7 @@ if (typeof remotePlayers !== 'undefined') {
 for (let id in remotePlayers) {
 const rp = remotePlayers[id];
 if (!rp.alive || rp.team === player.team) continue;
-if (Math.hypot(px - rp.x, pz - rp.z) < 0.8 && py >= 0 && py <= 2.3) {
+if (Math.hypot(px - rp.x, pz - rp.z) < 0.85 && py >= 0 && py <= 2.35) {
 hitNet = true;
 hitDist = t;
 showHitmarker();
@@ -329,7 +364,7 @@ if (hitNet) break;
 let hitBot = null;
 for (let b of bots) {
 if (!b.alive || b.team === player.team) continue;
-if (Math.hypot(px - b.x, pz - b.z) < 0.75 && py >= 0 && py <= 2.3) {
+if (Math.hypot(px - b.x, pz - b.z) < 0.85 && py >= 0 && py <= 2.35) {
 hitBot = b;
 hitDist = t;
 showHitmarker();
@@ -349,7 +384,7 @@ if (hitBot) break;
 }
 const x1 = player.x + 0.25, y1 = player.y - 0.18, z1 = player.z;
 const x2 = player.x + dx * hitDist, y2 = player.y + dy * hitDist, z2 = player.z + dz * hitDist;
-tracers.push({ x1, y1, z1, x2, y2, z2, col: [1, 0.9, 0.3], life: 0.08 });
+tracers.push({ x1, y1, z1, x2, y2, z2, col: [1.0, 0.9, 0.3], life: 0.08 });
 if (typeof sendNetworkShoot === 'function') sendNetworkShoot(x1, y1, z1, x2, y2, z2, w.scope);
 }
 function throwGrenade() {
@@ -396,7 +431,7 @@ if (dist < 42 && now - b.lastShot > 950) {
 b.lastShot = now;
 tracers.push({
 x1: b.x, y1: 1.5, z1: b.z, x2: en.x, y2: 1.4, z2: en.z,
-col: b.team === 'T' ? [1, 0.3, 0.2] : [0.3, 0.65, 1], life: 0.08
+col: b.team === 'T' ? [1.0, 0.3, 0.2] : [0.3, 0.65, 1.0], life: 0.08
 });
 if (Math.random() < 0.42) {
 if (en.isP) {
@@ -649,10 +684,16 @@ return;
 if (isFiring) shootPlayer();
 player.recoil = Math.max(0, player.recoil - dt * 1.2);
 if (player.alive && !shopOpen) {
+let moveX = joyVec.x;
+let moveY = joyVec.y;
+if (keys['KeyW'] || keys['ArrowUp']) moveY = -1;
+if (keys['KeyS'] || keys['ArrowDown']) moveY = 1;
+if (keys['KeyA'] || keys['ArrowLeft']) moveX = -1;
+if (keys['KeyD'] || keys['ArrowRight']) moveX = 1;
 const fwX = -Math.sin(player.yaw), fwZ = -Math.cos(player.yaw);
 const rtX = Math.cos(player.yaw), rtZ = -Math.sin(player.yaw);
-const mx = fwX * (-joyVec.y) + rtX * joyVec.x;
-const mz = fwZ * (-joyVec.y) + rtZ * joyVec.x;
+const mx = fwX * (-moveY) + rtX * moveX;
+const mz = fwZ * (-moveY) + rtZ * moveX;
 const len = Math.hypot(mx, mz);
 if (len > 0.05) {
 player.walkBob += dt * 11;
@@ -709,7 +750,7 @@ for (let w of walls) drawBox(w.x, w.y, w.z, w.w, w.h, w.d, w.col);
 drawBox(siteA.x, 0.03, siteA.z, 9, 0.05, 9, [0.95, 0.25, 0.1]);
 drawBox(siteB.x, 0.03, siteB.z, 9, 0.05, 9, [0.95, 0.65, 0.1]);
 if (match.bombPlanted) {
-const blink = Math.sin(now * 0.02) > 0 ? [1, 0.1, 0.1] : [0.3, 0.1, 0.1];
+const blink = Math.sin(now * 0.02) > 0 ? [1.0, 0.1, 0.1] : [0.3, 0.05, 0.05];
 drawBox(match.bombPos.x, 0.18, match.bombPos.z, 0.7, 0.3, 0.5, blink);
 }
 for (let b of bots) {
@@ -721,7 +762,7 @@ const rp = remotePlayers[id];
 if (rp.alive) drawSoldierModel(rp.x, rp.z, rp.yaw, rp.team, now * 0.01);
 }
 }
-for (let g of grenades) drawBox(g.x, g.y, g.z, 0.3, 0.35, 0.3, [0.2, 0.4, 0.2]);
+for (let g of grenades) drawBox(g.x, g.y, g.z, 0.3, 0.35, 0.3, [0.2, 0.35, 0.2]);
 for (let i = tracers.length - 1; i >= 0; i--) {
 const tr = tracers[i];
 const mx = (tr.x1 + tr.x2) / 2, my = (tr.y1 + tr.y2) / 2, mz = (tr.z1 + tr.z2) / 2;

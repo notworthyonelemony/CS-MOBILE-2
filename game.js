@@ -6,7 +6,8 @@ let inGame = false;
 function selectMap(m) {
   selectedMap = m;
   ['dust', 'mirage', 'nuke', 'inferno'].forEach(id => {
-    document.getElementById('map-' + id).classList.toggle('active', id === m);
+    const el = document.getElementById('map-' + id);
+    if (el) el.classList.toggle('active', id === m);
   });
 }
 
@@ -21,86 +22,10 @@ function updateSens(val) {
   lookSensitivity = 0.0015 + (val * 0.0008);
 }
 
-// --- МУЛЬТИПЛЕЕР (WEBRTC) ---
-let peer = null;
-let conn = null;
-let isHost = false;
-let remotePlayers = {};
-
-function setMpStatus(txt) {
-  document.getElementById('mp-status').textContent = txt;
-}
-
-function hostRoom() {
-  if (typeof Peer === 'undefined') { setMpStatus('Сеть P2P недоступна, доступен режим с ботами.'); return; }
-  const code = String(Math.floor(1000 + Math.random() * 9000));
-  setMpStatus('Создание комнаты ' + code + '...');
-  if (peer) peer.destroy();
-  peer = new Peer('cs2-pro-' + code);
-  peer.on('open', () => {
-    isHost = true;
-    setMpStatus('Комната создана! Код для друга: ' + code);
-  });
-  peer.on('connection', c => {
-    conn = c;
-    setupConnection();
-    setMpStatus('Игрок подключился к комнате ' + code + '!');
-  });
-  peer.on('error', () => setMpStatus('Ошибка создания комнаты. Попробуй ещё раз.'));
-}
-
-function joinRoom() {
-  if (typeof Peer === 'undefined') { setMpStatus('Сеть P2P недоступна.'); return; }
-  const code = document.getElementById('room-code-input').value.trim();
-  if (code.length < 4) { setMpStatus('Введи 4-значный код комнаты!'); return; }
-  setMpStatus('Подключение к ' + code + '...');
-  if (peer) peer.destroy();
-  peer = new Peer();
-  peer.on('open', () => {
-    isHost = false;
-    conn = peer.connect('cs2-pro-' + code);
-    setupConnection();
-    conn.on('open', () => {
-      setMpStatus('Подключено к комнате ' + code + '! Нажми НАЧАТЬ МАТЧ');
-    });
-  });
-  peer.on('error', () => setMpStatus('Комната ' + code + ' не найдена.'));
-}
-
-function setupConnection() {
-  conn.on('data', data => {
-    if (data.type === 'state') {
-      remotePlayers[data.id] = data;
-      if (data.map && !isHost && data.map !== selectedMap) selectMap(data.map);
-    } else if (data.type === 'hit') {
-      if (player.alive) {
-        const dmg = player.armor > 0 ? Math.round(data.dmg * 0.65) : data.dmg;
-        player.hp = Math.max(0, player.hp - dmg);
-        flashDamage();
-        if (player.hp <= 0) {
-          player.alive = false;
-          player.scoped = false;
-          document.getElementById('scope-overlay').style.display = 'none';
-          showMsg('Вас убил игрок по сети!', 2500);
-        }
-      }
-    } else if (data.type === 'bomb') {
-      match.bombPlanted = true;
-      match.bombPos = data.pos;
-      showMsg('БОМБА УСТАНОВЛЕНА ИГРОКОМ!', 2500);
-    } else if (data.type === 'defuse') {
-      endRound('CT', 'Бомба обезврежена');
-    }
-  });
-  conn.on('close', () => {
-    remotePlayers = {};
-    setMpStatus('Второй игрок отключился.');
-  });
-}
-
 // --- СОСТОЯНИЕ ИГРОКА И МАТЧА ---
 let player = {
   id: 'p_' + Math.random().toString(36).slice(2, 7),
+  name: localStorage.getItem('cs2_nick') || ('Player_' + Math.floor(100 + Math.random() * 900)),
   team: 'T',
   x: 0, y: 1.8, z: 65,
   yaw: 0, pitch: 0,
@@ -111,6 +36,14 @@ let player = {
   slot: 2, lastShot: 0, reloading: false,
   recoil: 0, walkBob: 0
 };
+
+function updatePlayerName(val) {
+  const clean = val.trim().slice(0, 12);
+  if (clean) {
+    player.name = clean;
+    localStorage.setItem('cs2_nick', clean);
+  }
+}
 
 let match = {
   round: 1, scoreT: 0, scoreCT: 0,
@@ -138,7 +71,7 @@ function spawnTeams() {
   if (player.inv[1]) player.inv[1].ammo = player.inv[1].mag;
   player.inv[2].ammo = player.inv[2].mag;
 
-  const hasRemote = Object.keys(remotePlayers).length > 0;
+  const hasRemote = typeof remotePlayers !== 'undefined' && Object.keys(remotePlayers).length > 0;
 
   if (player.team === 'T') {
     player.x = 0; player.y = 1.8; player.z = 65; player.yaw = 0;
@@ -176,6 +109,8 @@ function exitToMenu() {
   inGame = false;
   player.scoped = false;
   document.getElementById('scope-overlay').style.display = 'none';
+  const tagsEl = document.getElementById('nametags');
+  if (tagsEl) tagsEl.innerHTML = '';
   document.getElementById('menu').style.display = 'flex';
   document.getElementById('hud').style.display = 'none';
   document.getElementById('crosshair').style.display = 'none';
@@ -279,52 +214,59 @@ document.getElementById('btn-scope').addEventListener('touchstart', e => {
   const w = player.inv[player.slot];
   if (!w || !w.scope) { showMsg('Прицел доступен только для AWP!'); return; }
   player.scoped = !player.scoped;
-document.getElementById('scope-overlay').style.display = player.scoped ? 'block' : 'none';
+  document.getElementById('scope-overlay').style.display = player.scoped ? 'block' : 'none';
 });
 document.getElementById('btn-nade').addEventListener('touchstart', e => { e.preventDefault(); throwGrenade(); });
 document.getElementById('btn-shop').addEventListener('touchstart', e => { e.preventDefault(); toggleShop(); });
 document.getElementById('btn-menu-exit').addEventListener('touchstart', e => { e.preventDefault(); exitToMenu(); });
 document.getElementById('btn-menu-exit').addEventListener('click', exitToMenu);
+
 const btnPlant = document.getElementById('btn-plant');
 btnPlant.addEventListener('touchstart', e => { e.preventDefault(); isActionHold = true; });
 btnPlant.addEventListener('touchend', e => { e.preventDefault(); isActionHold = false; });
 btnPlant.addEventListener('touchcancel', () => isActionHold = false);
+
 window.toggleShop = function(f) {
-shopOpen = typeof f === 'boolean' ? f : !shopOpen;
-document.getElementById('shop').style.display = shopOpen ? 'block' : 'none';
+  shopOpen = typeof f === 'boolean' ? f : !shopOpen;
+  document.getElementById('shop').style.display = shopOpen ? 'block' : 'none';
 };
+
 window.buyItem = function(key) {
-const prices = { deagle: 700, mp9: 1250, ak47: 2700, m4a1: 2900, awp: 4750, he: 600 };
-const cost = prices[key];
-if (player.money < cost) { showMsg('Недостаточно денег!'); return; }
-player.money -= cost;
-if (key === 'he') {
-player.nades = Math.min(2, player.nades + 1);
-player.armor = 100;
-showMsg('Куплены граната и броня!');
-} else {
-const w = WEAPONS[key];
-player.inv[w.slot] = { ...w, ammo: w.mag };
-player.slot = w.slot;
-player.scoped = false;
-document.getElementById('scope-overlay').style.display = 'none';
-showMsg('Куплено: ' + w.name);
-}
-toggleShop(false);
-updateHUD();
+  const prices = { deagle: 700, mp9: 1250, ak47: 2700, m4a1: 2900, awp: 4750, he: 600 };
+  const cost = prices[key];
+  if (player.money < cost) { showMsg('Недостаточно денег!'); return; }
+  player.money -= cost;
+
+  if (key === 'he') {
+    player.nades = Math.min(2, player.nades + 1);
+    player.armor = 100;
+    showMsg('Куплены граната и броня!');
+  } else {
+    const w = WEAPONS[key];
+    player.inv[w.slot] = { ...w, ammo: w.mag };
+    player.slot = w.slot;
+    player.scoped = false;
+    document.getElementById('scope-overlay').style.display = 'none';
+    showMsg('Куплено: ' + w.name);
+  }
+  toggleShop(false);
+  updateHUD();
 };
+
 function reloadWeapon() {
-const w = player.inv[player.slot];
-if (!w || player.reloading || w.ammo === w.mag) return;
-player.reloading = true;
-player.scoped = false;
-document.getElementById('scope-overlay').style.display = 'none';
-playSound('reload');
-showMsg('Перезарядка...', 900);
-setTimeout(() => { w.ammo = w.mag; player.reloading = false; updateHUD(); }, 900);
+  const w = player.inv[player.slot];
+  if (!w || player.reloading || w.ammo === w.mag) return;
+  player.reloading = true;
+  player.scoped = false;
+  document.getElementById('scope-overlay').style.display = 'none';
+  playSound('reload');
+  showMsg('Перезарядка...', 900);
+  setTimeout(() => { w.ammo = w.mag; player.reloading = false; updateHUD(); }, 900);
 }
+
 // --- СТРЕЛЬБА И УРОН ---
 function flashDamage() {
+
 const fl = document.getElementById('damage-flash');
 fl.style.opacity = '1';
 vibrate(80);
@@ -365,6 +307,7 @@ const py = player.y + dy * t;
 const pz = player.z + dz * t;
 if (py <= 0 || hitWall(px, pz, 0.1)) { hitDist = t; break; }
 let hitNet = false;
+if (typeof remotePlayers !== 'undefined') {
 for (let id in remotePlayers) {
 const rp = remotePlayers[id];
 if (!rp.alive || rp.team === player.team) continue;
@@ -374,9 +317,12 @@ hitDist = t;
 showHitmarker();
 const head = py > 1.75;
 const dmg = Math.round(w.dmg * (head ? 2.4 : 1));
-if (conn && conn.open) conn.send({ type: 'hit', dmg });
-addKillfeed(Попадание по игроку (-${dmg}), '#4eff7a');
+if (typeof conn !== 'undefined' && conn && conn.open) {
+conn.send({ type: 'hit', dmg, from: player.name, weapon: w.name });
+}
+addKillfeed(${player.name} [${w.name}] ${rp.name || 'Игрок'} (-${dmg}), '#4eff7a');
 break;
+}
 }
 }
 if (hitNet) break;
@@ -394,18 +340,17 @@ b.alive = false;
 player.money += 300;
 saveData.kills++;
 addBattlePassXP(head ? 35 : 20);
-addKillfeed(Вы [${w.name}${head ? ' • HEADSHOT' : ''}] Враг (+XP), '#ffd24d');
+addKillfeed(${player.name} [${w.name}${head ? ' • HEADSHOT' : ''}] Бот (+XP), '#ffd24d');
 }
 break;
 }
 }
 if (hitBot) break;
 }
-tracers.push({
-x1: player.x + 0.25, y1: player.y - 0.18, z1: player.z,
-x2: player.x + dx * hitDist, y2: player.y + dy * hitDist, z2: player.z + dz * hitDist,
-col: [1, 0.9, 0.3], life: 0.08
-});
+const x1 = player.x + 0.25, y1 = player.y - 0.18, z1 = player.z;
+const x2 = player.x + dx * hitDist, y2 = player.y + dy * hitDist, z2 = player.z + dz * hitDist;
+tracers.push({ x1, y1, z1, x2, y2, z2, col: [1, 0.9, 0.3], life: 0.08 });
+if (typeof sendNetworkShoot === 'function') sendNetworkShoot(x1, y1, z1, x2, y2, z2, w.scope);
 }
 function throwGrenade() {
 if (!player.alive || player.nades <= 0 || shopOpen) return;
@@ -540,11 +485,11 @@ match.bombPlanted = true;
 match.bombPos = { x: player.x, z: player.z };
 player.money += 300;
 addBattlePassXP(25);
-if (conn && conn.open) conn.send({ type: 'bomb', pos: match.bombPos });
+if (typeof conn !== 'undefined' && conn && conn.open) conn.send({ type: 'bomb', pos: match.bombPos });
 showMsg('БОМБА УСТАНОВЛЕНА! (+25 XP)', 2500);
 } else {
 addBattlePassXP(30);
-if (conn && conn.open) conn.send({ type: 'defuse' });
+if (typeof conn !== 'undefined' && conn && conn.open) conn.send({ type: 'defuse' });
 endRound('CT', 'Бомба обезврежена');
 return;
 }
@@ -571,14 +516,14 @@ endRound('CT', 'Время вышло');
 return;
 }
 }
-if (Object.keys(remotePlayers).length === 0) {
+if (typeof remotePlayers === 'undefined' || Object.keys(remotePlayers).length === 0) {
 const aliveT = (player.alive && player.team === 'T' ? 1 : 0) + bots.filter(b => b.team === 'T' && b.alive).length;
 const aliveCT = (player.alive && player.team === 'CT' ? 1 : 0) + bots.filter(b => b.team === 'CT' && b.alive).length;
 if (aliveCT === 0) endRound('T', 'Спецназ уничтожен');
 else if (aliveT === 0 && !match.bombPlanted) endRound('CT', 'Террористы уничтожены');
 }
 }
-// --- РАДАР И HUD ---
+// --- РАДАР, НИКНЕЙМЫ И HUD ---
 const rCtx = document.getElementById('radar').getContext('2d');
 function drawRadar() {
 rCtx.clearRect(0, 0, 106, 106);
@@ -602,6 +547,7 @@ rCtx.beginPath();
 rCtx.arc((b.x - player.x) * scale, (b.z - player.z) * scale, 3, 0, Math.PI * 2);
 rCtx.fill();
 }
+if (typeof remotePlayers !== 'undefined') {
 for (let id in remotePlayers) {
 const rp = remotePlayers[id];
 if (!rp.alive) continue;
@@ -610,11 +556,44 @@ rCtx.beginPath();
 rCtx.arc((rp.x - player.x) * scale, (rp.z - player.z) * scale, 3.5, 0, Math.PI * 2);
 rCtx.fill();
 }
+}
 rCtx.restore();
 rCtx.fillStyle = '#ffffff';
 rCtx.beginPath();
 rCtx.moveTo(53, 47); rCtx.lineTo(57, 57); rCtx.lineTo(49, 57);
 rCtx.fill();
+}
+function updateNametags() {
+const container = document.getElementById('nametags');
+if (!container) return;
+container.innerHTML = '';
+if (!inGame || typeof remotePlayers === 'undefined') return;
+const fov = player.scoped ? 0.35 : 1.25;
+const f = 1 / Math.tan(fov / 2);
+const asp = canvas.width / canvas.height;
+const cy = Math.cos(player.yaw), sy = Math.sin(player.yaw);
+const cx = Math.cos(player.pitch), sx = Math.sin(player.pitch);
+for (let id in remotePlayers) {
+const rp = remotePlayers[id];
+if (!rp.alive) continue;
+const dx = rp.x - player.x;
+const dy = 2.45 - player.y;
+const dz = rp.z - player.z;
+const vx = cy * dx - sy * dz;
+const vz0 = sy * dx + cy * dz;
+const vy = sx * vz0 + cx * dy;
+const vz = cx * vz0 - sx * dy;
+if (vz >= -0.2) continue;
+const screenX = (vx * (f / asp) / -vz * 0.5 + 0.5) * canvas.width;
+const screenY = (-vy * f / -vz * 0.5 + 0.5) * canvas.height;
+if (screenX < -50 || screenX > canvas.width + 50 || screenY < -50 || screenY > canvas.height + 50) continue;
+const tag = document.createElement('div');
+tag.className = 'nametag ' + (rp.team === 'T' ? 't' : 'ct');
+tag.style.left = screenX + 'px';
+tag.style.top = screenY + 'px';
+tag.textContent = ${rp.name || 'Игрок'} • ${rp.hp} HP;
+container.appendChild(tag);
+}
 }
 let msgT;
 function showMsg(t, d = 1800) {
@@ -642,10 +621,11 @@ document.getElementById('bomb-status').textContent = match.bombPlanted
 : Раунд ${match.round} • ${selectedMap.toUpperCase()};
 }
 // --- ГЛАВНЫЙ ИГРОВОЙ ЦИКЛ ---
+const nickInput = document.getElementById('player-name-input');
+if (nickInput) nickInput.value = player.name;
 refreshMenuUI();
 buildMap('dust');
 let prev = performance.now();
-let netSyncAcc = 0;
 function loop() {
 requestAnimationFrame(loop);
 const now = performance.now();
@@ -686,17 +666,7 @@ player.velY -= 21 * dt;
 player.y += player.velY * dt;
 if (player.y <= 1.8) { player.y = 1.8; player.velY = 0; player.onGround = true; }
 }
-netSyncAcc += dt;
-if (conn && conn.open && netSyncAcc >= 0.05) {
-netSyncAcc = 0;
-conn.send({
-type: 'state', id: player.id,
-x: player.x, y: player.y, z: player.z, yaw: player.yaw,
-team: player.team, hp: player.hp, alive: player.alive,
-map: isHost ? selectedMap : null
-});
-}
-// Гранаты
+if (typeof syncNetwork === 'function') syncNetwork(dt);
 for (let i = grenades.length - 1; i >= 0; i--) {
 const g = grenades[i];
 g.vy -= 22 * dt;
@@ -730,7 +700,7 @@ updateBots(dt, now);
 updateRound(dt);
 updateHUD();
 drawRadar();
-// Отрисовка 3D мира
+updateNametags();
 gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 const fov = player.scoped ? 0.35 : 1.25;
 gl.uniformMatrix4fv(uProj, false, mat4Perspective(fov, canvas.width / canvas.height, 0.1, 260));
@@ -745,9 +715,11 @@ drawBox(match.bombPos.x, 0.18, match.bombPos.z, 0.7, 0.3, 0.5, blink);
 for (let b of bots) {
 if (b.alive) drawSoldierModel(b.x, b.z, b.yaw, b.team, b.step);
 }
+if (typeof remotePlayers !== 'undefined') {
 for (let id in remotePlayers) {
 const rp = remotePlayers[id];
 if (rp.alive) drawSoldierModel(rp.x, rp.z, rp.yaw, rp.team, now * 0.01);
+}
 }
 for (let g of grenades) drawBox(g.x, g.y, g.z, 0.3, 0.35, 0.3, [0.2, 0.4, 0.2]);
 for (let i = tracers.length - 1; i >= 0; i--) {

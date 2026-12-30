@@ -8,177 +8,172 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b0e14" />
   <title>Tactical Strike 3D — Season 1</title>
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    function rgb(r, g, b) { return new Float32Array([r, g, b]); }
+    window.onerror = function(msg, url, line) {
+      const box = document.getElementById('mp-status');
+      if (box) box.textContent = 'Ошибка (' + (url ? url.split('/').pop() : '') + ':' + line + '): ' + msg;
+    };
+  </script>
   <script src="https://unpkg.com"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0e14; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #fff; }
-    canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+</head>
+<body>
 
-    #err-banner {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 999;
-      background: #dc2626; color: #fff; font-size: 12px; padding: 6px 10px;
-      display: none; text-align: center; font-weight: bold;
-    }
+<canvas id="gl"></canvas>
+<div id="nametags"></div>
+<div id="damage-flash"></div>
+<div id="scope-overlay"></div>
 
-    /* МЕНЮ */
-    #menu {
-      position: fixed; inset: 0; z-index: 40;
-      background: radial-gradient(circle at 20% 20%, #1d283a 0%, #090c12 85%);
-      display: flex; flex-direction: column;
-      padding: 12px 16px; pointer-events: auto; overflow-y: auto;
-    }
-    .menu-header {
-      display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 8px;
-    }
-    .logo { font-size: 19px; font-weight: 900; color: #ff7b00; }
-    .logo span { color: #fff; font-size: 10px; background: #269956; padding: 2px 6px; border-radius: 5px; margin-left: 4px; }
-    .header-right { display: flex; gap: 6px; align-items: center; }
-    .coin-pill { background: rgba(255, 210, 77, 0.16); border: 1px solid #ffd24d; color: #ffd24d; padding: 4px 9px; border-radius: 8px; font-size: 12px; }
-    .profile-box { background: rgba(255,255,255,0.08); padding: 4px 9px; border-radius: 8px; font-size: 11px; }
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div id="menu">
+  <div class="menu-header">
+    <div class="logo">TACTICAL STRIKE 3D <span>SEASON 1</span></div>
+    <div class="header-right">
+      <div class="coin-pill">🪙 <b id="menu-coins">0</b></div>
+      <div class="profile-box">Побед: <b id="stat-wins">0</b> • Фрагов: <b id="stat-kills">0</b></div>
+    </div>
+  </div>
 
-    .menu-tabs { display: flex; gap: 6px; margin: 8px 0; }
-    .tab-btn {
-      flex: 1; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15);
-      background: #141c28; color: #aab; font-weight: 800; font-size: 11px; cursor: pointer;
-    }
-    .tab-btn.active { background: #ff7b00; color: #fff; border-color: #ffaa44; }
+  <div class="menu-tabs">
+    <button class="tab-btn active" id="tab-play" onclick="switchMenuTab('play')">🎮 ИГРАТЬ</button>
+    <button class="tab-btn" id="tab-cases" onclick="switchMenuTab('cases')">📦 КЕЙСЫ</button>
+    <button class="tab-btn" id="tab-bp" onclick="switchMenuTab('bp')">🎖️ БОЕВОЙ ПРОПУСК (<span id="bp-lvl-badge">1</span> ур.)</button>
+  </div>
 
-    .tab-content { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-    .menu-body { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin-bottom: 8px; }
-    @media (max-width: 600px) { .menu-body { grid-template-columns: 1fr; } }
+  <!-- ВКЛАДКА: ИГРАТЬ -->
+  <div class="tab-content" id="view-play">
+    <div class="menu-body">
+      <div class="card">
+        <h3>1. Карта и скин оружия</h3>
+        <div class="maps-grid">
+          <button class="map-btn active" id="map-dust" onclick="selectMap('dust')">DUST II<small>Пустыня</small></button>
+          <button class="map-btn" id="map-mirage" onclick="selectMap('mirage')">MIRAGE<small>Дворец</small></button>
+          <button class="map-btn" id="map-nuke" onclick="selectMap('nuke')">NUKE<small>Бункер</small></button>
+          <button class="map-btn" id="map-inferno" onclick="selectMap('inferno')">INFERNO<small>Улицы</small></button>
+        </div>
+        <h3>Выбранный скин</h3>
+        <div class="skins-grid" id="menu-skins-list"></div>
+      </div>
 
-    .card {
-      background: rgba(18, 24, 34, 0.92); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 12px; padding: 10px;
-    }
-    .card h3 { font-size: 11px; text-transform: uppercase; color: #8fa3bf; margin-bottom: 6px; }
+      <div class="card">
+        <h3>2. Никнейм и команда</h3>
+        <input type="text" id="player-name-input" class="mp-input" style="width:100%; margin-bottom:8px;" maxlength="12" placeholder="Твой никнейм" onchange="updatePlayerName(this.value)" />
+        <div class="row-btns">
+          <button class="side-btn t active" id="side-t" onclick="selectSide('T')">ТЕРРОРИСТЫ (T)</button>
+          <button class="side-btn ct" id="side-ct" onclick="selectSide('CT')">СПЕЦНАЗ (CT)</button>
+        </div>
 
-    .maps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
-    .map-btn {
-      padding: 7px 5px; border-radius: 8px; border: 2px solid transparent;
-      background: #17202e; color: #fff; font-weight: bold; font-size: 12px; text-align: center; cursor: pointer;
-    }
-    .map-btn.active { border-color: #ff7b00; background: #263347; }
-    .map-btn small { display: block; font-size: 10px; color: #9ab; font-weight: normal; }
+        <div class="slider-wrap">
+          Чувствительность обзора: <b id="sens-val">5</b>
+          <input type="range" min="1" max="10" value="5" oninput="updateSens(this.value)" />
+        </div>
 
-    .skins-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .skin-btn {
-      padding: 6px 4px; border-radius: 7px; border: 2px solid transparent;
-      background: #141b26; color: #fff; font-size: 10px; font-weight: bold; text-align: center; cursor: pointer;
-    }
-    .skin-btn.active { border-color: #ffd24d; background: #283244; }
-    .skin-btn.locked { opacity: 0.45; }
+        <h3>3. Мультиплеер с другом</h3>
+        <div class="mp-row">
+          <button class="mp-btn host" onclick="hostRoom()">Создать комнату</button>
+        </div>
+        <div class="mp-row">
+          <input type="text" id="room-code-input" class="mp-input" maxlength="4" placeholder="КОД" />
+          <button class="mp-btn" onclick="joinRoom()">Войти</button>
+        </div>
+        <div id="mp-status">Одиночный режим (шанс 10% на 10 🪙 за победу!)</div>
+      </div>
+    </div>
+    <button class="play-main" onclick="launchGame()">НАЧАТЬ МАТЧ</button>
+  </div>
 
-    .row-btns { display: flex; gap: 6px; margin-bottom: 8px; }
-    .side-btn {
-      flex: 1; padding: 8px; border-radius: 8px; border: 2px solid transparent;
-      font-weight: 800; font-size: 11px; color: #fff; background: #1a2230; cursor: pointer;
-    }
-    .side-btn.t.active { background: #b83b37; border-color: #ff8a86; }
-    .side-btn.ct.active { background: #1f64c4; border-color: #7ab5ff; }
+  <!-- ВКЛАДКА: КЕЙСЫ -->
+  <div class="tab-content" id="view-cases" style="display:none;">
+    <div class="cases-container">
+      <div class="case-box">
+        <div class="case-icon">📦</div>
+        <h2>Оружейный кейс «REVOLUTION»</h2>
+        <p>Выбей редкий скин для своего оружия! Стоимость открытия: <b>10 🪙</b></p>
+        <div id="case-roulette">Нажми «Открыть кейс»</div>
+        <button class="play-main" id="btn-open-case" onclick="openCase()">ОТКРЫТЬ ЗА 10 🪙</button>
+      </div>
+    </div>
+  </div>
 
-    .slider-wrap { font-size: 11px; color: #ccc; margin-bottom: 8px; }
-    .slider-wrap input { width: 100%; margin-top: 4px; touch-action: auto; }
+  <!-- ВКЛАДКА: БОЕВОЙ ПРОПУСК -->
+  <div class="tab-content" id="view-bp" style="display:none;">
+    <div class="bp-header-card">
+      <div>
+        <h2>БОЕВОЙ ПРОПУСК — СЕЗОН 1</h2>
+        <p>Уровень: <b id="bp-lvl">1</b> / 10 • Опыт: <b id="bp-xp">0</b> / 100 XP</p>
+        <div class="bp-bar-bg"><div id="bp-bar-fill"></div></div>
+      </div>
+      <button class="bp-pass-btn" id="btn-buy-pass" onclick="buyBattlePass()">КУПИТЬ ELITE PASS (30 🪙)</button>
+    </div>
+    <div class="bp-track" id="bp-track-list"></div>
+  </div>
+</div>
 
-    .mp-row { display: flex; gap: 6px; margin-top: 5px; }
-    .mp-input {
-      width: 90px; padding: 7px; border-radius: 8px; border: 1px solid #445;
-      background: #0e131b; color: #fff; font-size: 13px; font-weight: bold;
-      text-align: center; touch-action: auto; user-select: text; -webkit-user-select: text;
-    }
-    .mp-btn { flex: 1; padding: 7px; border-radius: 8px; border: none; background: #2b7de9; color: #fff; font-weight: bold; font-size: 11px; cursor: pointer; }
-    .mp-btn.host { background: #269956; }
-    #mp-status { font-size: 11px; color: #ffaa00; margin-top: 5px; min-height: 14px; }
+<!-- ИГРОВОЙ HUD -->
+<div id="hud">
+  <canvas id="radar" width="106" height="106"></canvas>
+  <button class="btn" id="btn-shop">МАГАЗИН</button>
+  <button class="btn" id="btn-menu-exit">МЕНЮ</button>
 
-    .play-main {
-      width: 100%; padding: 13px; border-radius: 10px; border: none;
-      background: linear-gradient(90deg, #ff6a00, #ee0979);
-      color: #fff; font-size: 16px; font-weight: 900; letter-spacing: 1px; cursor: pointer;
-    }
+  <div class="top-bar">
+    <span class="t">T: <span id="score-t">0</span></span>
+    <span id="timer">01:30</span>
+    <span class="ct">CT: <span id="score-ct">0</span></span>
+  </div>
 
-    /* КЕЙСЫ И БОЕВОЙ ПРОПУСК */
-    .cases-container { flex: 1; display: flex; align-items: center; justify-content: center; }
-    .case-box {
-      background: rgba(18, 24, 34, 0.95); border: 2px solid #ffd24d;
-      border-radius: 14px; padding: 16px; width: 360px; max-width: 94vw; text-align: center;
-    }
-    .case-icon { font-size: 42px; margin-bottom: 6px; }
-    .case-box h2 { font-size: 17px; color: #ffd24d; margin-bottom: 6px; }
-    .case-box p { font-size: 12px; color: #bbb; margin-bottom: 10px; }
-    #case-roulette {
-      background: #0c1017; border: 1px solid #334; border-radius: 8px;
-      padding: 12px; margin-bottom: 10px; font-size: 15px; font-weight: 800; color: #4da6ff;
-    }
+  <div class="stats-top-right">
+    <div id="weapon-name" style="font-weight:bold;color:#ffaa00;">Glock-18</div>
+    <div>Патроны: <b id="ammo">20</b> / <span id="max-ammo">20</span></div>
+    <div id="bomb-status" style="font-size:11px;color:#ccc;">Раунд 1</div>
+  </div>
 
-    .bp-header-card {
-      background: rgba(18, 24, 34, 0.95); border: 1px solid #ff7b00;
-      border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    }
-    .bp-header-card h2 { font-size: 14px; color: #ff9933; }
-    .bp-header-card p { font-size: 11px; color: #ccc; margin: 3px 0 5px; }
-    .bp-bar-bg { width: 180px; height: 8px; background: #111; border-radius: 4px; overflow: hidden; }
-    #bp-bar-fill { height: 100%; width: 0%; background: #ff7b00; transition: width 0.3s; }
-    .bp-pass-btn {
-      padding: 8px 10px; border-radius: 8px; border: none;
-      background: linear-gradient(135deg, #ffd24d, #ff8800); color: #111; font-weight: 900; font-size: 11px; cursor: pointer;
-    }
-    .bp-pass-btn.owned { background: #269956; color: #fff; }
-    .bp-track { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; touch-action: pan-x; }
-    .bp-tier {
-      min-width: 112px; background: #141c28; border: 1px solid #2b384d;
-      border-radius: 10px; padding: 8px; text-align: center; flex-shrink: 0;
-    }
-    .bp-tier.unlocked { border-color: #ff7b00; background: #1e293b; }
-    .bp-tier-lvl { font-size: 11px; font-weight: 900; color: #8fa3bf; margin-bottom: 5px; }
-    .bp-reward { background: #0d121a; border-radius: 6px; padding: 5px 4px; margin-bottom: 5px; font-size: 11px; }
-    .bp-reward.elite { border: 1px solid rgba(255, 210, 77, 0.4); }
-    .bp-claim { width: 100%; padding: 4px; border: none; border-radius: 4px; background: #269956; color: #fff; font-size: 10px; font-weight: bold; margin-top: 4px; cursor: pointer; }
+  <div class="stats-bottom-left">
+    <span style="color:#4eff7a;">HP <span id="hp">100</span></span> &nbsp;|&nbsp;
+    <span style="color:#ffd24d;">$<span id="money">800</span></span> &nbsp;|&nbsp;
+    <span style="color:#ff9944;">HE: <span id="nades">1</span></span>
+  </div>
 
-    /* HUD И УПРАВЛЕНИЕ */
-    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
-    #radar {
-      position: absolute; top: 10px; left: 10px; width: 100px; height: 100px;
-      border-radius: 50%; background: rgba(10, 16, 24, 0.84);
-      border: 2px solid rgba(255, 255, 255, 0.35);
-    }
-    .top-bar {
-      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 12px; align-items: center;
-      background: rgba(12, 16, 22, 0.85); border: 1px solid rgba(255,255,255,0.15);
-      padding: 5px 14px; border-radius: 10px; font-size: 14px; font-weight: 800;
-    }
-    .ct { color: #4da6ff; }
-    .t { color: #ff5c33; }
-    .stats-top-right {
-      position: absolute; top: 10px; right: 10px;
-      background: rgba(12, 16, 22, 0.85); border: 1px solid rgba(255,255,255,0.15);
-      padding: 5px 10px; border-radius: 10px; font-size: 11px; text-align: right; line-height: 1.4;
-    }
-    .stats-bottom-left {
-      position: absolute; bottom: 14px; left: 14px;
-      background: rgba(12, 16, 22, 0.82); padding: 6px 12px; border-radius: 8px;
-      font-size: 13px; font-weight: bold;
-    }
+  <div id="killfeed"></div>
+  <div id="center-msg"></div>
+  <div id="progress-wrap"><div id="progress-bar"></div></div>
+</div>
 
-    #nametags { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
-    .nametag {
-      position: absolute; transform: translate(-50%, -100%);
-      background: rgba(10, 14, 22, 0.78); border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 800; white-space: nowrap;
-    }
-    .nametag.t { color: #ff7854; }
-    .nametag.ct { color: #70b8ff; }
+<div id="crosshair"></div>
+<div id="hitmarker"></div>
+<div id="touch-left"></div>
+<div id="touch-right"></div>
+<div id="joy-base"><div id="joy-stick"></div></div>
 
-    #crosshair {
-      position: fixed; top: 50%; left: 50%; width: 18px; height: 18px;
-      transform: translate(-50%, -50%); pointer-events: none; z-index: 6; display: none;
-    }
-    #crosshair::before, #crosshair::after { content: ""; position: absolute; background: #00ff66; }
-    #crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
-    #crosshair::after { top: 8px; left: 0; width: 18px; height: 2px; }
+<button class="btn" id="btn-fire">ОГОНЬ</button>
+<button class="btn" id="btn-jump">ПРЫЖОК</button>
+<button class="btn" id="btn-reload">ПЕРЕЗ.</button>
+<button class="btn" id="btn-switch">СМЕНА</button>
+<button class="btn" id="btn-scope">ЗУМ</button>
+<button class="btn" id="btn-nade">ГРАНАТА</button>
+<button class="btn" id="btn-plant">ЗАЛОЖИТЬ</button>
 
-    #hitmarker {
-      position: fixed; top: 50%; left: 50%; width: 22px; height: 22px;
-      transform: translate(-50%, -50%) rotate(45deg); pointer-events: none; z-index: 6;
+<!-- МАГАЗИН В БОЮ -->
+<div id="shop">
+  <h2>Магазин снаряжения</h2>
+  <div class="shop-grid">
+    <button class="shop-btn" ontouchstart="buyItem('deagle')" onclick="buyItem('deagle')"><b>Desert Eagle</b><br>$700 • Урон 58</button>
+    <button class="shop-btn" ontouchstart="buyItem('mp9')" onclick="buyItem('mp9')"><b>MP9</b><br>$1250 • Скоростр.</button>
+    <button class="shop-btn" ontouchstart="buyItem('ak47')" onclick="buyItem('ak47')"><b>AK-47</b><br>$2700 • Штурм.</button>
+    <button class="shop-btn" ontouchstart="buyItem('m4a1')" onclick="buyItem('m4a1')"><b>M4A1-S</b><br>$2900 • Точная</button>
+    <button class="shop-btn" ontouchstart="buyItem('awp')" onclick="buyItem('awp')"><b>AWP</b><br>$4750 • Ваншот</button>
+    <button class="shop-btn" ontouchstart="buyItem('he')" onclick="buyItem('he')"><b>Граната + Броня</b><br>$600 • Взрыв</button>
+  </div>
+  <button class="shop-close" ontouchstart="toggleShop(false)" onclick="toggleShop(false)">ЗАКРЫТЬ</button>
+</div>
+
+<!-- ПОДКЛЮЧЕНИЕ ВСЕХ 6 МОДУЛЕЙ -->
+<script src="audio.js"></script>
+<script src="data.js"></script>
+<script src="maps.js"></script>
+<script src="engine.js"></script>
+<script src="network.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -83,7 +83,6 @@ function refreshMenuUI() {
     passBtn.classList.add('owned');
   }
 
-  // Отрисовка доступных скинов
   const skinsWrap = document.getElementById('menu-skins-list');
   skinsWrap.innerHTML = '';
   for (let key in SKINS_CATALOG) {
@@ -101,7 +100,6 @@ function refreshMenuUI() {
     skinsWrap.appendChild(btn);
   }
 
-  // Отрисовка ленты Боевого Пропуска
   const track = document.getElementById('bp-track-list');
   track.innerHTML = '';
   BP_TIERS.forEach(tier => {
@@ -194,4 +192,3 @@ window.openCase = function() {
     }
   }, 80);
 };
-

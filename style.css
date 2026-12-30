@@ -2,6 +2,29 @@
 html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0e14; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #fff; }
 canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 
+/* НИКНЕЙМЫ НАД ГОЛОВАМИ */
+#nametags {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+.nametag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: rgba(10, 14, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+.nametag.t { color: #ff7854; border-color: rgba(255, 92, 51, 0.6); }
+.nametag.ct { color: #70b8ff; border-color: rgba(77, 166, 255, 0.6); }
+
 /* ГЛАВНОЕ МЕНЮ */
 #menu {
   position: fixed; inset: 0; z-index: 40;
@@ -183,16 +206,15 @@ canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block
 #progress-wrap {
   position: fixed; top: 34%; left: 50%; transform: translateX(-50%);
   width: 220px; height: 16px; background: rgba(0,0,0,0.8);
-  border: 1px solid #fff; border-radius: 5px; display: none; z-index: 7;
+border: 1px solid #fff; border-radius: 5px; display: none; z-index: 7;
 }
 #progress-bar { height: 100%; width: 0%; background: #ff9900; }
-
 #touch-left { position: fixed; left: 0; top: 0; width: 45%; height: 100%; z-index: 3; display: none; }
 #touch-right { position: fixed; right: 0; top: 0; width: 55%; height: 100%; z-index: 3; display: none; }
 #joy-base {
-  position: fixed; width: 106px; height: 106px; border-radius: 50%;
-  background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35);
-  display: none; pointer-events: none; transform: translate(-50%, -50%); z-index: 8;
+position: fixed; width: 106px; height: 106px; border-radius: 50%;
+background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35);
+display: none; pointer-events: none; transform: translate(-50%, -50%); z-index: 8;
 }
 #joy-stick {
 position: absolute; top: 50%; left: 50%; width: 44px; height: 44px;

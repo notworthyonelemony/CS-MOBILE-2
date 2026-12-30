@@ -29,7 +29,6 @@
     </div>
   </div>
 
-  <!-- Вкладки меню -->
   <div class="menu-tabs">
     <button class="tab-btn active" id="tab-play" onclick="switchMenuTab('play')">🎮 ИГРАТЬ</button>
     <button class="tab-btn" id="tab-cases" onclick="switchMenuTab('cases')">📦 КЕЙСЫ</button>
@@ -54,7 +53,6 @@
       <div class="card">
         <h3>2. Никнейм и команда</h3>
         <input type="text" id="player-name-input" class="mp-input" style="width:100%; margin-bottom:8px;" maxlength="12" placeholder="Твой никнейм" onchange="updatePlayerName(this.value)" />
-        
         <div class="row-btns">
           <button class="side-btn t active" id="side-t" onclick="selectSide('T')">ТЕРРОРИСТЫ (T)</button>
           <button class="side-btn ct" id="side-ct" onclick="selectSide('CT')">СПЕЦНАЗ (CT)</button>
@@ -97,7 +95,7 @@
     <div class="bp-header-card">
       <div>
         <h2>БОЕВОЙ ПРОПУСК — СЕЗОН 1</h2>
-        <p>Уровень: <b id="bp-lvl">1</b> / 10 • Опыт: <b id="bp-xp">0</b> / <b id="bp-xp-max">100</b> XP</p>
+        <p>Уровень: <b id="bp-lvl">1</b> / 10 • Опыт: <b id="bp-xp">0</b> / 100 XP</p>
         <div class="bp-bar-bg"><div id="bp-bar-fill"></div></div>
       </div>
       <button class="bp-pass-btn" id="btn-buy-pass" onclick="buyBattlePass()">КУПИТЬ ELITE PASS (30 🪙)</button>
